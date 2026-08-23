@@ -1,0 +1,136 @@
+CARDIOLOGY AND ECHOCARDIOGRAPHY CLINICAL REFERENCE
+ASE (American Society of Echocardiography) / ACC/AHA — Integrated Reference
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 1: NORMAL ECHOCARDIOGRAPHIC CHAMBER PARAMETERS
+═══════════════════════════════════════════════════════════════════════
+
+LEFT VENTRICLE:
+  • Normal LV ejection fraction (EF): 52–72% (men), 54–74% (women)
+  • Mildly reduced EF: 41–51%
+  • Moderately reduced EF: 30–40%
+  • Severely reduced EF: < 30%
+  • LV wall motion: normal (no regional wall motion abnormality) vs.
+    hypokinetic/akinetic/dyskinetic segments (suggest ischemia/infarction)
+
+CHAMBER SIZE:
+  • Reported qualitatively (normal/mildly-moderately-severely dilated) or
+    by indexed linear/volumetric measurements
+  • Atrial or ventricular dilation warrants correlation with valvular,
+    hypertensive, or cardiomyopathic disease
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 2: DIASTOLIC DYSFUNCTION GRADING
+═══════════════════════════════════════════════════════════════════════
+
+Diastolic function is assessed using mitral inflow (E/A velocities),
+tissue Doppler (e'), left atrial volume, and tricuspid regurgitation
+velocity.
+
+NORMAL DIASTOLIC FUNCTION:
+  • E/A ratio: 0.8–2.0
+  • Normal E velocity: approximately 0.6–1.3 m/s (age-dependent; declines
+    with normal aging)
+  • Normal left atrial size
+
+GRADE I (Impaired Relaxation — mildest, often age-related):
+  • E/A ratio < 0.8
+  • E velocity typically reduced relative to A velocity (E < A)
+  • Normal left atrial pressure at rest
+  • Common and often clinically insignificant in isolation, especially in
+    older adults; frequently an incidental finding without symptoms
+
+GRADE II (Pseudonormal):
+  • E/A ratio 0.8–2.0 (appears "normal" but reflects elevated filling
+    pressure — distinguished using tissue Doppler e' and Valsalva maneuver)
+  • Elevated left atrial pressure
+
+GRADE III (Restrictive — most severe, reversible or fixed):
+  • E/A ratio > 2.0
+  • Short deceleration time
+  • Significantly elevated left atrial pressure
+  • Associated with advanced heart failure, poor prognosis
+
+CLINICAL SIGNIFICANCE:
+  • Grade I diastolic dysfunction alone, without symptoms and with
+    preserved EF, is a common finding (particularly with age or mild
+    hypertension) and generally does not require specific intervention
+    beyond risk factor management (blood pressure control, glycemic
+    control if diabetic)
+  • Progression or symptoms (dyspnea, exercise intolerance) warrant
+    further evaluation for heart failure with preserved ejection
+    fraction (HFpEF)
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 3: VALVULAR REGURGITATION GRADING
+═══════════════════════════════════════════════════════════════════════
+
+Regurgitation severity (mitral, tricuspid, aortic, pulmonary) is
+typically graded qualitatively:
+
+  • Trivial/Trace: Physiologic — detectable by color Doppler in a large
+    proportion of structurally normal hearts; not clinically significant
+  • Mild: Small regurgitant jet; usually no hemodynamic consequence;
+    routine follow-up only if symptomatic or progressive
+  • Moderate: Intermediate severity; warrants periodic echocardiographic
+    surveillance (typically every 1–2 years) and clinical correlation
+  • Severe: Significant regurgitant volume; associated with chamber
+    dilation/dysfunction over time; may warrant surgical/interventional
+    evaluation
+
+TRIVIAL MITRAL/TRICUSPID REGURGITATION:
+  • Extremely common incidental finding on echocardiography in
+    structurally normal hearts (present in a large majority of healthy
+    adults when studied with sensitive color Doppler)
+  • Not considered pathological in isolation
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 4: VALVE MORPHOLOGY DESCRIPTORS
+═══════════════════════════════════════════════════════════════════════
+
+  • "Tricuspid and thin" (aortic valve): describes a normal three-cusp
+    (tricuspid) aortic valve with thin, pliable leaflets — a normal
+    descriptive finding (as opposed to bicuspid, calcified, or thickened)
+  • Valve thickening/calcification: associated with degenerative valve
+    disease, more common with age; may progress to stenosis
+  • EF slope and A-dip (pulmonary valve M-mode descriptors): normal
+    values indicate no evidence of pulmonary hypertension; abnormal
+    mid-systolic closure (notching) suggests elevated pulmonary artery
+    pressure
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 5: PERICARDIUM, GREAT VESSELS, AND RHYTHM
+═══════════════════════════════════════════════════════════════════════
+
+PERICARDIUM:
+  • Normal: no effusion, no thickening
+  • Pericardial effusion graded: trivial/small (< 1 cm), moderate
+    (1–2 cm), large (> 2 cm); large effusions or evidence of tamponade
+    physiology require urgent evaluation
+
+AORTA:
+  • Normal aortic root diameter: approximately 2.0–3.7 cm (varies by
+    body surface area and measurement site)
+  • Dilation/aneurysm: aortic root or ascending aorta > 4.0 cm warrants
+    surveillance; > 5.0–5.5 cm often prompts surgical consideration
+    (threshold varies by etiology, e.g., Marfan syndrome, bicuspid valve)
+
+RHYTHM:
+  • Sinus rhythm: normal finding, P wave precedes each QRS with normal
+    axis and rate 60–100/min
+  • Echocardiography identifies rhythm incidentally; formal rhythm
+    diagnosis requires ECG correlation
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 6: RED FLAGS REQUIRING CARDIOLOGY REFERRAL/URGENT EVALUATION
+═══════════════════════════════════════════════════════════════════════
+
+  • EF < 40% (any cause) — heart failure evaluation and management
+  • New moderate-severe or severe valvular regurgitation/stenosis
+  • Grade II or III diastolic dysfunction, especially with symptoms
+  • Regional wall motion abnormality (suggests prior/active ischemia)
+  • Aortic root/ascending aorta dilation above surveillance thresholds
+  • Moderate-large pericardial effusion or signs of tamponade
+    (respiratory variation in flow, chamber collapse)
+  • Significant arrhythmia noted incidentally (atrial fibrillation,
+    high-grade block, ventricular ectopy)

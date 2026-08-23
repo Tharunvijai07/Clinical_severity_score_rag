@@ -1,0 +1,134 @@
+DYSLIPIDEMIA AND ATHEROSCLEROTIC CARDIOVASCULAR RISK GUIDELINES
+ACC/AHA Lipid Management — Integrated Reference
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 1: LIPID PANEL REFERENCE RANGES AND CLASSIFICATION
+═══════════════════════════════════════════════════════════════════════
+
+TOTAL CHOLESTEROL:
+  • Desirable: < 200 mg/dL
+  • Borderline high: 200–239 mg/dL
+  • High: ≥ 240 mg/dL
+
+LDL CHOLESTEROL (Low-Density Lipoprotein — primary treatment target):
+  • Optimal: < 100 mg/dL
+  • Near optimal/above optimal: 100–129 mg/dL
+  • Borderline high: 130–159 mg/dL
+  • High: 160–189 mg/dL
+  • Very high: ≥ 190 mg/dL
+
+  Note: "Optimal" LDL threshold shifts with risk category — see Section 3
+  for risk-stratified targets (e.g., < 70 mg/dL for very-high-risk ASCVD).
+
+HDL CHOLESTEROL (High-Density Lipoprotein — inversely associated with risk):
+  • Low (increased risk): < 40 mg/dL (men), < 50 mg/dL (women)
+  • Average: 40–59 mg/dL
+  • High (protective): ≥ 60 mg/dL
+
+TRIGLYCERIDES:
+  • Normal: < 150 mg/dL
+  • Borderline high: 150–199 mg/dL
+  • High: 200–499 mg/dL
+  • Very high: ≥ 500 mg/dL (pancreatitis risk — see Section 5)
+
+NON-HDL CHOLESTEROL (Total cholesterol − HDL; secondary target):
+  • Target generally set 30 mg/dL above LDL target for given risk category
+  • Useful when triglycerides > 400 mg/dL (LDL calculation unreliable)
+
+VLDL (typically calculated as Triglycerides ÷ 5):
+  • Normal: < 30 mg/dL
+
+CHOLESTEROL/HDL RATIO:
+  • Desirable: < 5
+  • Elevated risk: ≥ 5
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 2: FASTING VS. NON-FASTING LIPID PANELS
+═══════════════════════════════════════════════════════════════════════
+
+  • Non-fasting panels are acceptable for initial screening (ACC/AHA,
+    ESC guidance)
+  • Fasting panel preferred when triglycerides > 400 mg/dL non-fasting,
+    or for accurate LDL calculation via Friedewald equation
+  • Friedewald equation: LDL = Total cholesterol − HDL − (Triglycerides/5)
+    (invalid if triglycerides > 400 mg/dL — use direct LDL measurement)
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 3: ASCVD RISK-STRATIFIED LDL TARGETS
+═══════════════════════════════════════════════════════════════════════
+
+RISK CATEGORY AND LDL GOAL:
+  • Low risk (10-year ASCVD risk < 5%): No specific LDL target;
+    lifestyle management
+  • Borderline risk (5–7.4%): Consider statin if risk enhancers present
+  • Intermediate risk (7.5–19.9%): LDL < 100 mg/dL; moderate-intensity
+    statin, consider high-intensity if risk enhancers present
+  • High risk (≥ 20%, or diabetes with additional risk factors, or
+    established ASCVD): LDL < 70 mg/dL; high-intensity statin
+  • Very high risk (recurrent ASCVD events, multiple major events, or
+    ASCVD + diabetes + additional risk factors): LDL < 55 mg/dL;
+    high-intensity statin ± ezetimibe ± PCSK9 inhibitor
+
+RISK ENHANCERS (favor earlier/more intensive statin therapy):
+  • Family history of premature ASCVD
+  • Persistently elevated LDL ≥ 160 mg/dL
+  • Chronic kidney disease
+  • Metabolic syndrome
+  • Diabetes mellitus (independent risk enhancer)
+  • Elevated triglycerides (≥ 175 mg/dL) persistently
+  • Elevated hs-CRP, Lp(a), or ApoB when measured
+
+DIABETES-SPECIFIC LIPID MANAGEMENT:
+  • Diabetes alone: treat as intermediate-to-high risk; statin generally
+    indicated for most adults with diabetes aged 40–75
+  • Diabetes + ASCVD or additional risk factors: high-intensity statin,
+    LDL target < 70 mg/dL (or < 55 mg/dL if very high risk)
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 4: STATIN INTENSITY CLASSIFICATION
+═══════════════════════════════════════════════════════════════════════
+
+HIGH-INTENSITY (lowers LDL ≥ 50%):
+  • Atorvastatin 40–80 mg
+  • Rosuvastatin 20–40 mg
+
+MODERATE-INTENSITY (lowers LDL 30–49%):
+  • Atorvastatin 10–20 mg
+  • Rosuvastatin 5–10 mg
+  • Simvastatin 20–40 mg
+
+LOW-INTENSITY (lowers LDL < 30%):
+  • Simvastatin 10 mg
+  • Pravastatin 10–20 mg
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 5: TRIGLYCERIDE-SPECIFIC MANAGEMENT
+═══════════════════════════════════════════════════════════════════════
+
+  • TG 150–499 mg/dL: Address secondary causes (poorly controlled
+    diabetes, alcohol, obesity, hypothyroidism, medications); statin if
+    ASCVD risk elevated
+  • TG ≥ 500 mg/dL: Add TG-lowering therapy (fibrate, high-dose omega-3,
+    niacin) primarily to reduce pancreatitis risk
+  • TG ≥ 1000 mg/dL: High pancreatitis risk — urgent triglyceride
+    reduction; consider inpatient management if acute pancreatitis
+    suspected
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 6: MONITORING AND RED FLAGS
+═══════════════════════════════════════════════════════════════════════
+
+MONITORING:
+  • Repeat lipid panel 4–12 weeks after statin initiation or dose change
+  • Annual lipid panel once on stable, effective therapy
+  • Liver function and creatine kinase: not routinely required unless
+    symptomatic (myalgia, weakness) or hepatotoxicity risk factors
+
+RED FLAGS:
+  • LDL ≥ 190 mg/dL: Consider familial hypercholesterolemia — evaluate
+    family history, consider genetic/specialist referral
+  • Triglycerides ≥ 1000 mg/dL: Pancreatitis risk — urgent management
+  • New muscle pain/weakness with elevated CK on statin: evaluate for
+    statin-associated myopathy; consider dose reduction or alternative agent
+  • Xanthomas, corneal arcus in a young patient: suggests familial
+    dyslipidemia

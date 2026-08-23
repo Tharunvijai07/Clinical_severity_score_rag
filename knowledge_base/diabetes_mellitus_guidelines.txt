@@ -1,0 +1,122 @@
+DIABETES MELLITUS CLINICAL GUIDELINES
+ADA (American Diabetes Association) / ACC — Integrated Reference
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 1: DIAGNOSTIC CRITERIA
+═══════════════════════════════════════════════════════════════════════
+
+DIABETES MELLITUS — diagnosed if ANY of the following are met (confirm with
+repeat testing on a separate day unless unequivocal hyperglycemia with
+classic symptoms is present):
+
+  • Fasting plasma glucose (FPG) ≥ 126 mg/dL (no caloric intake for ≥ 8 hours)
+  • 2-hour plasma glucose ≥ 200 mg/dL during 75g oral glucose tolerance test (OGTT)
+  • HbA1c ≥ 6.5%
+  • Random plasma glucose ≥ 200 mg/dL WITH classic symptoms (polyuria,
+    polydipsia, unexplained weight loss) or hyperglycemic crisis
+
+PREDIABETES (increased risk category):
+  • FPG 100–125 mg/dL (impaired fasting glucose, IFG)
+  • 2-hour OGTT glucose 140–199 mg/dL (impaired glucose tolerance, IGT)
+  • HbA1c 5.7–6.4%
+
+NORMAL:
+  • FPG < 100 mg/dL
+  • HbA1c < 5.7%
+
+GLUCOSE VALUE SEVERITY (outpatient/non-critical setting):
+  • FPG 126–160 mg/dL: Mild hyperglycemia — lifestyle + first-line pharmacotherapy
+  • FPG 160–250 mg/dL: Moderate hyperglycemia — pharmacotherapy escalation
+  • FPG > 250 mg/dL: Marked hyperglycemia — evaluate for DKA/HHS if symptomatic;
+    consider insulin initiation
+  • Postprandial glucose > 300 mg/dL (non-fasting, non-ICU): Assess for
+    hyperglycemic crisis, infection, medication non-adherence
+
+  Note: Acute inpatient/ICU glycemic thresholds and DKA/HHS criteria are
+  covered separately under critical_care_protocols.txt (Section 3).
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 2: HbA1c INTERPRETATION AND TARGETS
+═══════════════════════════════════════════════════════════════════════
+
+HbA1c REFERENCE:
+  • < 5.7%: Normal
+  • 5.7–6.4%: Prediabetes
+  • ≥ 6.5%: Diabetes (diagnostic threshold)
+
+HbA1c GLYCEMIC CONTROL CATEGORIES (established diabetic patient):
+  • < 7.0%: Good control — general target for most non-pregnant adults
+  • 7.0–8.0%: Fair control — treatment intensification often warranted
+  • 8.0–9.0%: Poor control — significant treatment escalation indicated
+  • > 9.0%: Very poor control — high risk of microvascular/macrovascular
+    complications; urgent treatment intensification, consider insulin
+
+INDIVIDUALIZED TARGETS:
+  • Healthy adults, long life expectancy, low hypoglycemia risk: HbA1c < 6.5–7.0%
+  • Standard target (most adults with type 2 diabetes): HbA1c < 7.0%
+  • Elderly, multiple comorbidities, hypoglycemia-prone, limited life
+    expectancy: HbA1c < 8.0–8.5% (relaxed target)
+  • Pregnancy (pregestational or gestational diabetes): HbA1c < 6.0% if
+    achievable without significant hypoglycemia
+
+HbA1c-ESTIMATED AVERAGE GLUCOSE (eAG) CONVERSION (approximate):
+  • HbA1c 6% ≈ eAG 126 mg/dL
+  • HbA1c 7% ≈ eAG 154 mg/dL
+  • HbA1c 8% ≈ eAG 183 mg/dL
+  • HbA1c 9% ≈ eAG 212 mg/dL
+  • HbA1c 10% ≈ eAG 240 mg/dL
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 3: FIRST-LINE AND ESCALATION PHARMACOTHERAPY (TYPE 2 DM)
+═══════════════════════════════════════════════════════════════════════
+
+INITIAL THERAPY:
+  • Lifestyle modification (diet, weight loss, physical activity) at all stages
+  • Metformin: first-line pharmacologic agent unless contraindicated
+    (eGFR < 30 mL/min/1.73m², acute illness with hypoperfusion/hypoxia risk
+    of lactic acidosis)
+
+ESCALATION (guided by HbA1c, comorbidities, and cardiorenal risk):
+  • HbA1c above target on metformin monotherapy: add second agent
+  • Established ASCVD, heart failure, or CKD: preferentially add
+    GLP-1 receptor agonist or SGLT2 inhibitor (independent of HbA1c) for
+    cardiorenal benefit
+  • HbA1c > 1.5% above individualized target at diagnosis: consider dual
+    therapy at initiation
+  • HbA1c > 10% or markedly symptomatic (weight loss, ketosis): consider
+    early insulin initiation
+
+MONITORING FREQUENCY:
+  • HbA1c every 3 months if not at goal or therapy recently changed
+  • HbA1c every 6 months if at goal and stable on therapy
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 4: SCREENING FOR COMPLICATIONS
+═══════════════════════════════════════════════════════════════════════
+
+AT DIAGNOSIS AND ANNUALLY THEREAFTER:
+  • Urine albumin-to-creatinine ratio (UACR) and eGFR — diabetic nephropathy
+  • Dilated eye exam — diabetic retinopathy
+  • Comprehensive foot exam (monofilament, pulses, skin inspection) —
+    diabetic neuropathy / peripheral arterial disease
+  • Lipid panel — see dyslipidemia_cardiovascular_risk_guidelines.txt
+  • Blood pressure — target generally < 130/80 mmHg in diabetic patients
+
+DIABETIC NEPHROPATHY STAGING (by UACR):
+  • Normal: UACR < 30 mg/g
+  • Moderately increased (microalbuminuria): UACR 30–300 mg/g
+  • Severely increased (macroalbuminuria): UACR > 300 mg/g
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 5: RED FLAGS REQUIRING URGENT ESCALATION
+═══════════════════════════════════════════════════════════════════════
+
+  • Glucose > 250 mg/dL with nausea, vomiting, abdominal pain, or
+    Kussmaul breathing — evaluate for DKA (see critical_care_protocols.txt)
+  • Glucose > 600 mg/dL with altered mental status — evaluate for HHS
+  • New HbA1c ≥ 10% at diagnosis — high complication risk, urgent
+    treatment initiation
+  • Recurrent hypoglycemia (< 70 mg/dL) on current regimen — medication
+    review and target reassessment
+  • Foot ulcer, signs of infection, or acute limb ischemia in a diabetic
+    patient — urgent same-day evaluation

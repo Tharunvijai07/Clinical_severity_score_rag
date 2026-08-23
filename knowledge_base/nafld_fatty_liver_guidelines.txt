@@ -1,0 +1,135 @@
+NON-ALCOHOLIC FATTY LIVER DISEASE (NAFLD/MASLD) CLINICAL GUIDELINES
+AASLD/EASL — Integrated Reference (Chronic/Outpatient Hepatic Steatosis)
+
+Note: This reference addresses chronic, typically asymptomatic hepatic
+steatosis found on routine imaging or labs. For acute liver failure,
+cirrhosis staging (Child-Pugh, MELD), and decompensation, see
+liver_failure_guidelines.txt.
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 1: TERMINOLOGY AND DEFINITION
+═══════════════════════════════════════════════════════════════════════
+
+  • NAFLD (Non-Alcoholic Fatty Liver Disease): hepatic steatosis in
+    ≥ 5% of hepatocytes in the absence of significant alcohol use
+    (< 20–30 g/day men, < 10–20 g/day women) or other causes of liver
+    disease
+  • MASLD (Metabolic dysfunction-Associated Steatotic Liver Disease):
+    updated nomenclature (2023) requiring steatosis plus ≥ 1
+    cardiometabolic risk factor (obesity, type 2 diabetes,
+    hypertension, dyslipidemia); largely replaces "NAFLD" terminology
+    in current literature
+  • NAFL (simple steatosis): fat accumulation without significant
+    inflammation or hepatocyte injury
+  • NASH (Non-Alcoholic Steatohepatitis) / MASH: steatosis WITH
+    inflammation and hepatocyte injury (ballooning) — risk of
+    progression to fibrosis and cirrhosis
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 2: IMAGING FINDINGS
+═══════════════════════════════════════════════════════════════════════
+
+ULTRASOUND:
+  • "Increased echotexture" / "increased echogenicity" / "bright liver":
+    common descriptive finding indicating hepatic steatosis (fatty
+    infiltration)
+  • Ultrasound sensitivity for steatosis: moderate (~60–90%, decreases
+    with lower fat fraction and higher BMI); cannot reliably grade
+    fibrosis or distinguish simple steatosis from NASH
+  • Isolated increased hepatic echotexture with otherwise normal liver
+    architecture, no focal lesion, and normal biliary system is a common
+    incidental finding, particularly in patients with obesity, diabetes,
+    or dyslipidemia
+
+FURTHER IMAGING/ASSESSMENT (if fibrosis risk suspected):
+  • Transient elastography (FibroScan) — liver stiffness measurement
+  • MR elastography — more accurate, less widely available
+  • Controlled attenuation parameter (CAP) — quantifies steatosis grade
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 3: NON-INVASIVE FIBROSIS RISK STRATIFICATION
+═══════════════════════════════════════════════════════════════════════
+
+FIB-4 INDEX:
+  Formula: FIB-4 = (Age × AST) / (Platelets × √ALT)
+  • < 1.3 (or < 2.0 if age > 65): Low risk of advanced fibrosis
+  • 1.3–2.67: Indeterminate — further testing (elastography) recommended
+  • > 2.67: High risk of advanced fibrosis — hepatology referral
+
+NAFLD FIBROSIS SCORE (NFS): incorporates age, BMI, hyperglycemia,
+platelet count, albumin, and AST/ALT ratio; used similarly to FIB-4 for
+risk stratification.
+
+LIVER STIFFNESS (Transient Elastography, kPa):
+  • < 8 kPa: Low probability of advanced fibrosis
+  • 8–12 kPa: Indeterminate
+  • > 12 kPa: High probability of advanced fibrosis/cirrhosis
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 4: LABORATORY CORRELATES
+═══════════════════════════════════════════════════════════════════════
+
+  • Mild ALT/AST elevation (typically < 2× ULN) is common in NAFLD but
+    NOT required for diagnosis — transaminases may be entirely normal
+    despite significant steatosis
+  • AST/ALT ratio < 1 typically seen in NAFLD (ratio > 1 suggests
+    progression to advanced fibrosis/cirrhosis, or raises suspicion for
+    alcoholic liver disease if ratio > 2)
+  • GGT may be mildly elevated
+  • Normal bilirubin, albumin, and INR are expected in simple steatosis;
+    abnormalities suggest more advanced disease and should prompt
+    evaluation per liver_failure_guidelines.txt
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 5: ASSOCIATED METABOLIC RISK FACTORS
+═══════════════════════════════════════════════════════════════════════
+
+NAFLD/MASLD is strongly associated with, and should prompt screening
+for:
+  • Type 2 diabetes mellitus / insulin resistance (see
+    diabetes_mellitus_guidelines.txt)
+  • Dyslipidemia, particularly elevated triglycerides and low HDL (see
+    dyslipidemia_cardiovascular_risk_guidelines.txt)
+  • Obesity / metabolic syndrome
+  • Hypertension
+  • Obstructive sleep apnea
+
+Patients with incidental fatty liver on imaging should have metabolic
+risk factors actively screened, as cardiovascular disease (not liver
+disease) is the leading cause of mortality in NAFLD.
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 6: MANAGEMENT
+═══════════════════════════════════════════════════════════════════════
+
+FIRST-LINE (all patients):
+  • Weight loss: 7–10% body weight reduction shown to improve steatosis
+    and, at higher amounts (≥ 10%), fibrosis
+  • Exercise (aerobic and/or resistance), independent of weight loss
+  • Limit alcohol intake
+  • Optimize glycemic control, lipid control, and blood pressure
+
+PHARMACOTHERAPY:
+  • Considered for patients with biopsy-proven or high-risk NASH/MASH
+    with significant fibrosis, not for simple steatosis alone
+  • Vitamin E (in non-diabetic patients) and pioglitazone have evidence
+    in NASH; newer agents (e.g., resmetirom) approved for NASH with
+    fibrosis in some regions
+  • Treatment decisions require hepatology involvement
+
+═══════════════════════════════════════════════════════════════════════
+SECTION 7: RED FLAGS / REFERRAL CRITERIA
+═══════════════════════════════════════════════════════════════════════
+
+  • FIB-4 > 2.67 or liver stiffness > 12 kPa — hepatology referral
+  • AST/ALT ratio > 1, especially with rising bilirubin or falling
+    albumin/platelets — evaluate for progression to cirrhosis
+  • Any sign of decompensation (ascites, jaundice, encephalopathy,
+    variceal bleeding, coagulopathy) — see liver_failure_guidelines.txt
+    immediately
+  • Persistently elevated transaminases despite lifestyle intervention —
+    reconsider alternative/additional etiologies (viral hepatitis,
+    autoimmune, hemochromatosis, Wilson's disease, alpha-1-antitrypsin
+    deficiency, drug-induced)
+  • Focal hepatic lesion on imaging — distinct workup pathway, not
+    addressed by this reference
