@@ -7,13 +7,31 @@ export interface RetrievedChunk {
   similarity: number;
 }
 
+export interface ClinicalScore {
+  score: number;
+  max_score: number;
+  risk?: string;
+}
+
+export interface ExtractedEntities {
+  vitals?: string[];
+  labs?: string[];
+  diagnoses?: string[];
+  symptoms?: string[];
+  medications?: string[];
+}
+
 export interface SeverityResult {
   severity_score: number;
   severity_level: SeverityLevel;
   confidence: number;
   key_findings: string[];
+  missing_data?: string[];
+  risk_explanation?: string;
   evidence: string[];
   summary: string;
+  clinical_scores?: Record<string, ClinicalScore>;
+  extracted_entities?: ExtractedEntities;
 }
 
 export interface AnalyzeResponse {

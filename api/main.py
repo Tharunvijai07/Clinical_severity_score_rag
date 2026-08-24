@@ -4,7 +4,7 @@ import sys
 import threading
 import time
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Any, Literal
 
 # Ensure UTF-8 output on Windows consoles
 if hasattr(sys.stdout, "reconfigure"):
@@ -16,9 +16,7 @@ from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from llm.severity_analyzer import SeverityAnalyzer
 from rag.pdf_parser import extract_text_from_pdf
-from rag.rag_pipeline import RAGPipeline
 from rag.retriever import RetrievedChunk
 from utils.config import CHROMA_COLLECTION_NAME
 from utils.logger import get_logger
@@ -35,8 +33,24 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-_pipeline = RAGPipeline()
-_analyzer = SeverityAnalyzer()
+_pipeline_instance = None
+_analyzer_instance = None
+
+
+def get_pipeline():
+    global _pipeline_instance
+    if _pipeline_instance is None:
+        from rag.rag_pipeline import RAGPipeline
+        _pipeline_instance = RAGPipeline()
+    return _pipeline_instance
+
+
+def get_analyzer():
+    global _analyzer_instance
+    if _analyzer_instance is None:
+        from llm.severity_analyzer import SeverityAnalyzer
+        _analyzer_instance = SeverityAnalyzer()
+    return _analyzer_instance
 
 
 class RetrievedChunkResponse(BaseModel):
@@ -51,8 +65,12 @@ class SeverityResultResponse(BaseModel):
     severity_level: Literal["Low", "Moderate", "High"]
     confidence: float
     key_findings: list[str]
+    missing_data: list[str] = Field(default_factory=list)
+    risk_explanation: str = ""
     evidence: list[str]
     summary: str
+    clinical_scores: dict[str, Any] = Field(default_factory=dict)
+    extracted_entities: dict[str, list[str]] = Field(default_factory=dict)
 
 
 class AnalyzeResponse(BaseModel):
@@ -94,7 +112,7 @@ _build_lock = threading.Lock()
 
 
 def _kb_status() -> KnowledgeBaseStatusResponse:
-    chunk_count = _pipeline.get_document_count()
+    chunk_count = get_pipeline().get_document_count()
     return KnowledgeBaseStatusResponse(
         ready=chunk_count > 0,
         chunk_count=chunk_count,
@@ -128,7 +146,7 @@ def _run_build(force: bool) -> None:
             _build_state.completed_at = None
             _build_state.messages = [_build_state.message]
 
-        count = _pipeline.build_knowledge_base(
+        count = get_pipeline().build_knowledge_base(
             progress_callback=update,
             force_rebuild=force,
         )
@@ -221,8 +239,8 @@ async def analyze(file: UploadFile = File(...)) -> AnalyzeResponse:
         )
 
     try:
-        retrieved_chunks = _pipeline.run_query(extracted_text)
-        severity_result = _analyzer.analyze(extracted_text, retrieved_chunks)
+        retrieved_chunks = get_pipeline().run_query(extracted_text)
+        severity_result = get_analyzer().analyze(extracted_text, retrieved_chunks)
     except RuntimeError as exc:
         logger.exception(exc)
         raise HTTPException(

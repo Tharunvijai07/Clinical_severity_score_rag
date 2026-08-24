@@ -2,17 +2,10 @@
 llm/severity_analyzer.py
 ─────────────────────────
 Orchestrates the full LLM-side analysis:
-  1. Builds the prompt (patient text + retrieved context)
-  2. Calls OpenRouter
-  3. Parses and validates the JSON response
-  4. Returns a structured SeverityResult dataclass
-
-Schema:
-    severity_score  : int       (0–10)
-    severity_level  : str       (Low | Moderate | High | Critical)
-    key_findings    : list[str]
-    evidence        : list[str]
-    summary         : str
+  1. Computes rule-based clinical scores (NEWS2, qSOFA, CURB-65, Child-Pugh) & entity extraction
+  2. Builds prompt with patient text + context + soft anchors
+  3. Calls OpenRouter
+  4. Parses and validates response into SeverityResult dataclass
 """
 from __future__ import annotations
 
@@ -40,8 +33,12 @@ class SeverityResult:
     severity_level: str
     confidence: float
     key_findings: list[str]
+    missing_data: list[str]
+    risk_explanation: str
     evidence: list[str]
     summary: str
+    clinical_scores: dict[str, Any] = field(default_factory=dict)
+    extracted_entities: dict[str, list[str]] = field(default_factory=dict)
     raw_response: str = field(default="", repr=False)
     parse_error: str = field(default="", repr=False)
 
@@ -64,21 +61,19 @@ class SeverityResult:
             "severity_level": self.severity_level,
             "confidence":     self.confidence,
             "key_findings":   self.key_findings,
+            "missing_data":   self.missing_data,
+            "risk_explanation": self.risk_explanation,
             "evidence":       self.evidence,
             "summary":        self.summary,
+            "clinical_scores": self.clinical_scores,
+            "extracted_entities": self.extracted_entities,
         }
 
 
 def _extract_json(text: str) -> str:
-    """
-    Try to isolate a JSON object from the model response.
-    Handles cases where the model wraps it in markdown fences.
-    """
-    # Strip markdown code fences if present
+    """Isolate JSON object from model response, handling markdown fences."""
     text = re.sub(r"```(?:json)?\s*", "", text).strip()
     text = text.rstrip("`").strip()
-
-    # Find the first { … } block
     start = text.find("{")
     end   = text.rfind("}")
     if start != -1 and end != -1 and end > start:
@@ -87,14 +82,7 @@ def _extract_json(text: str) -> str:
 
 
 class SeverityAnalyzer:
-    """
-    End-to-end severity analysis: prompt building -> OpenRouter -> parsed result.
-
-    Parameters
-    ----------
-    openrouter_client : OpenRouterClient, optional
-        Pre-built client; a default one is created if not provided.
-    """
+    """End-to-end severity analysis orchestrator."""
 
     def __init__(self, openrouter_client: OpenRouterClient | None = None) -> None:
         self._client = openrouter_client or OpenRouterClient()
@@ -104,21 +92,6 @@ class SeverityAnalyzer:
         patient_text: str,
         context_chunks: list[RetrievedChunk] | None = None,
     ) -> SeverityResult:
-        """
-        Run the full analysis pipeline.
-
-        Parameters
-        ----------
-        patient_text : str
-            Extracted text from the patient lab report.
-        context_chunks : list[RetrievedChunk]
-            Retrieved medical guideline passages.
-
-        Returns
-        -------
-        SeverityResult
-            Parsed, validated severity assessment.
-        """
         context_chunks = context_chunks or []
         anchors = evaluate_clinical_anchors(patient_text)
 
@@ -144,15 +117,17 @@ class SeverityAnalyzer:
             )
         except RuntimeError as exc:
             logger.error(f"OpenRouter call failed: {exc}")
-            return self._error_result(str(exc), raw_response="")
+            return self._error_result(str(exc), raw_response="", anchors=anchors)
 
-        # 3. Parse JSON
-        return self._parse_response(raw)
+        # 3. Parse JSON & attach clinical scores / entities
+        result = self._parse_response(raw)
+        result.clinical_scores = anchors.clinical_scores
+        result.extracted_entities = anchors.extracted_entities
+        return result
 
     # ── Parsing helpers ────────────────────────────────────────────────────────
 
     def _parse_response(self, raw: str) -> SeverityResult:
-        """Parse and validate the raw model response → SeverityResult."""
         try:
             json_str = _extract_json(raw)
             data: dict[str, Any] = json.loads(json_str)
@@ -163,7 +138,6 @@ class SeverityAnalyzer:
                 raw_response=raw,
             )
 
-        # Validate fields
         errors: list[str] = []
 
         score = data.get("severity_score")
@@ -174,7 +148,6 @@ class SeverityAnalyzer:
 
         level = data.get("severity_level", "")
         if level not in _VALID_LEVELS:
-            # Auto-infer from score
             logger.warning(f"Invalid severity_level '{level}', inferring from score.")
             level = self._score_to_level(score)
 
@@ -187,6 +160,12 @@ class SeverityAnalyzer:
         findings = data.get("key_findings", [])
         if not isinstance(findings, list):
             findings = [str(findings)]
+
+        missing_data = data.get("missing_data", [])
+        if not isinstance(missing_data, list):
+            missing_data = [str(missing_data)]
+
+        risk_explanation = str(data.get("risk_explanation", "No detailed risk explanation provided."))
 
         evidence = data.get("evidence", [])
         if not isinstance(evidence, list):
@@ -202,6 +181,8 @@ class SeverityAnalyzer:
             severity_level=level,
             confidence=confidence,
             key_findings=[str(f) for f in findings],
+            missing_data=[str(m) for m in missing_data],
+            risk_explanation=risk_explanation,
             evidence=[str(e) for e in evidence],
             summary=summary,
             raw_response=raw,
@@ -217,14 +198,18 @@ class SeverityAnalyzer:
         return "High"
 
     @staticmethod
-    def _error_result(error_msg: str, raw_response: str) -> SeverityResult:
+    def _error_result(error_msg: str, raw_response: str, anchors: Any = None) -> SeverityResult:
         return SeverityResult(
             severity_score=0,
             severity_level="Low",
             confidence=0.0,
             key_findings=["Analysis failed — see error details."],
+            missing_data=[],
+            risk_explanation="Analysis encountered an error.",
             evidence=[],
             summary=f"Error during analysis: {error_msg}",
+            clinical_scores=anchors.clinical_scores if anchors else {},
+            extracted_entities=anchors.extracted_entities if anchors else {},
             raw_response=raw_response,
             parse_error=error_msg,
         )

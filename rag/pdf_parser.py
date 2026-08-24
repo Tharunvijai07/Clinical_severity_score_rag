@@ -1,11 +1,8 @@
 """
 rag/pdf_parser.py
 ─────────────────
-Extracts text from PDF files using PyMuPDF (fitz).
-
-Supports both:
-  • Uploaded patient lab reports (file-like objects from Streamlit)
-  • Knowledge-base guideline PDFs (file paths on disk)
+Extracts text from PDF files using PyMuPDF (fitz) with OCR fallback for scanned image PDFs.
+Includes PII header stripping for patient privacy.
 """
 from __future__ import annotations
 
@@ -14,23 +11,19 @@ import re
 from pathlib import Path
 from typing import Union
 
-import fitz  # PyMuPDF
+import pymupdf as fitz  # PyMuPDF
 
 from utils.logger import get_logger
 
 logger = get_logger(__name__)
 
-_PERSONAL_INFO_RE = re.compile(
-    r"(?i)\b(patient|name|age|sex|gender|dob|date of birth|birth date|mrn|medical record|record number|address|phone|mobile|email|doctor|physician|attending|room|bed|unit|ward|admission|discharge|encounter|visit)\b"
-)
-
-_MEDICAL_LABEL_RE = re.compile(
-    r"(?i)\b(creatinine|bun|blood urea nitrogen|potassium|sodium|chloride|bicarbonate|hco3|hemoglobin|hgb|wbc|platelets|alt|ast|bilirubin|inr|lactate|ph|oxygen saturation|spo2|bp|blood pressure|systolic|diastolic|pulse|temperature|resp|respiratory|glucose|albumin|prothrombin|troponin|ammonia|calcium|magnesium|urinalysis|protein|ketones|anion gap)\b"
+_PII_HEADER_RE = re.compile(
+    r"(?i)^(?:patient\s*name|mrn|medical\s*record(?:\s*number)?|dob|date\s*of\s*birth|birth\s*date|social\s*security|ssn|phone|mobile|telephone|address|email|physician|attending\s*physician|doctor|room/bed|ward/unit)\s*[:=-]\s*.*$"
 )
 
 
 def sanitize_clinical_report_text(text: str) -> str:
-    """Keep only clinical lab values and discard personal/administrative metadata."""
+    """Preserve all clinical text, notes, findings, and lab values while removing explicit PII headers."""
     if not text or not text.strip():
         return ""
 
@@ -40,53 +33,35 @@ def sanitize_clinical_report_text(text: str) -> str:
         if not line:
             continue
 
-        # Drop known patient-identifying metadata.
-        if _PERSONAL_INFO_RE.search(line):
-            line = re.sub(
-                r"(?i)\b(?:patient|name|age|sex|gender|dob|date of birth|birth date|mrn|medical record|record number|address|phone|mobile|email|doctor|physician|attending|room|bed|unit|ward|admission|discharge|encounter|visit)\b\s*[:=-]?\s*.*",
-                "",
-                line,
-            ).strip()
-            if not line:
-                continue
-
-        # Keep only lines that look like lab/value data, not free-form notes.
-        if not re.search(r"\d", line):
+        # Skip explicit PII/PHI header metadata lines
+        if _PII_HEADER_RE.match(line):
             continue
 
-        if _MEDICAL_LABEL_RE.search(line):
-            cleaned_lines.append(line)
-            continue
+        cleaned_lines.append(line)
 
-        if re.search(r"(?i)\b[A-Za-z][A-Za-z\-/() .]{0,35}\s*[:=]\s*<?\d+(?:\.\d+)?\b", line):
-            cleaned_lines.append(line)
-            continue
-
-        if re.search(r"(?i)\b\d+(?:\.\d+)?\s*(?:mg/dl|mg/dl|mmol/l|g/dl|mmhg|%|u/l|iu/l|meq/l|ng/ml|pg/ml|k|fl|bpm|°c|c|mmol|g/l)\b", line):
-            cleaned_lines.append(line)
-            continue
-
-    # Remove repeated or noisy labels and normalize spacing.
     result = "\n".join(cleaned_lines)
     result = re.sub(r"\n{3,}", "\n\n", result)
     return result.strip()
 
 
+def _ocr_page(page: fitz.Page) -> str:
+    """Fallback OCR for scanned PDF pages without embedded text layer."""
+    try:
+        import pytesseract
+        from PIL import Image
+
+        pix = page.get_pixmap(dpi=150)
+        img = Image.frombytes("RGB", [pix.width, pix.height], pix.samples)
+        ocr_text = pytesseract.image_to_string(img)
+        return ocr_text.strip()
+    except Exception as exc:
+        logger.debug(f"OCR fallback skipped or unavailable: {exc}")
+        return ""
+
+
 def extract_text_from_pdf(source: Union[str, Path, bytes, io.BytesIO]) -> str:
     """
-    Extract and return all text from a PDF.
-
-    Parameters
-    ----------
-    source : str | Path | bytes | BytesIO
-        • str / Path  → file path on disk
-        • bytes       → raw PDF bytes (e.g. from Streamlit uploader.read())
-        • BytesIO     → in-memory PDF stream
-
-    Returns
-    -------
-    str
-        Full extracted text, pages separated by form-feed characters.
+    Extract and return all text from a PDF, using OCR fallback for scanned pages.
     """
     try:
         if isinstance(source, (str, Path)):
@@ -103,9 +78,15 @@ def extract_text_from_pdf(source: Union[str, Path, bytes, io.BytesIO]) -> str:
 
         pages: list[str] = []
         for page_num, page in enumerate(doc, start=1):
-            text = page.get_text("text")
-            if text.strip():
-                pages.append(f"[Page {page_num}]\n{text.strip()}")
+            text = page.get_text("text").strip()
+            
+            # OCR fallback for scanned pages with no embedded text
+            if not text:
+                logger.info(f"Page {page_num} has no text layer — attempting OCR fallback...")
+                text = _ocr_page(page)
+
+            if text:
+                pages.append(f"[Page {page_num}]\n{text}")
 
         doc.close()
 

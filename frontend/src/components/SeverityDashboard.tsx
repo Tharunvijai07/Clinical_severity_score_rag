@@ -1,4 +1,4 @@
-import { useEffect, useRef, useMemo } from "react";
+import { useEffect, useRef, useMemo, useState } from "react";
 import {
   AlertTriangle,
   Download,
@@ -6,6 +6,11 @@ import {
   Stethoscope,
   ClipboardList,
   Quote,
+  Activity,
+  HeartPulse,
+  Pill,
+  FileQuestion,
+  Info,
 } from "lucide-react";
 import clsx from "clsx";
 
@@ -36,7 +41,6 @@ function SeverityGauge({ score, level }: { score: number; level: string }) {
     el.style.strokeDasharray = `${circumference}`;
     el.style.strokeDashoffset = `${circumference}`;
 
-    // Trigger animation
     requestAnimationFrame(() => {
       el.style.animation = "gauge-draw 1.2s cubic-bezier(0.25,1,0.5,1) forwards";
     });
@@ -45,7 +49,6 @@ function SeverityGauge({ score, level }: { score: number; level: string }) {
   return (
     <div className="relative flex items-center justify-center" id="severity-gauge">
       <svg width="180" height="180" viewBox="0 0 180 180" className="-rotate-90">
-        {/* Background track */}
         <circle
           cx="90"
           cy="90"
@@ -56,7 +59,6 @@ function SeverityGauge({ score, level }: { score: number; level: string }) {
           strokeLinecap="round"
           opacity="0.3"
         />
-        {/* Animated arc */}
         <circle
           ref={gaugeRef}
           cx="90"
@@ -71,7 +73,6 @@ function SeverityGauge({ score, level }: { score: number; level: string }) {
         />
       </svg>
 
-      {/* Center content */}
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span className="text-4xl font-extrabold tabular-nums" style={{ color }}>
           {score}
@@ -111,6 +112,7 @@ export default function SeverityDashboard({
   rawResponse,
 }: SeverityDashboardProps) {
   const confidence = normalizeConfidence(result.confidence);
+  const [activeTab, setActiveTab] = useState<"vitals" | "labs" | "diagnoses" | "symptoms" | "medications">("vitals");
 
   const exportData = useMemo(
     () =>
@@ -119,7 +121,11 @@ export default function SeverityDashboard({
           severity_score: result.severity_score,
           severity_level: result.severity_level,
           confidence: result.confidence,
+          clinical_scores: result.clinical_scores,
+          extracted_entities: result.extracted_entities,
           key_findings: result.key_findings,
+          missing_data: result.missing_data,
+          risk_explanation: result.risk_explanation,
           evidence: result.evidence,
           summary: result.summary,
           retrieved_chunks: chunks.map((c) => ({
@@ -146,6 +152,9 @@ export default function SeverityDashboard({
     URL.revokeObjectURL(url);
   };
 
+  const entities = result.extracted_entities || {};
+  const clinicalScores = result.clinical_scores || {};
+
   return (
     <div className="space-y-5 animate-fade-in-up delay-300" id="severity-dashboard">
       {/* ── Score + Level row ───────────────────────────────────────── */}
@@ -158,14 +167,11 @@ export default function SeverityDashboard({
         </div>
 
         <div className="flex flex-col sm:flex-row items-center gap-6 sm:gap-10">
-          {/* Gauge */}
           <SeverityGauge score={result.severity_score} level={result.severity_level} />
 
-          {/* Level + Confidence */}
           <div className="flex flex-col items-center sm:items-start gap-4 flex-1 min-w-0">
             <LevelBadge level={result.severity_level} />
 
-            {/* Confidence bar */}
             <div className="w-full max-w-xs space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium" style={{ color: "hsl(var(--text-secondary))" }}>
@@ -185,6 +191,100 @@ export default function SeverityDashboard({
           </div>
         </div>
       </div>
+
+      {/* ── Clinical Calculator Risk Badges ─────────────────────────── */}
+      {Object.keys(clinicalScores).length > 0 && (
+        <div className="glass-panel p-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <Activity className="w-4 h-4 text-teal-400" />
+            <h3 className="text-sm font-semibold" style={{ color: "hsl(var(--text-primary))" }}>
+              Clinical Calculators (NEWS2, qSOFA, CURB-65, Child-Pugh)
+            </h3>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {Object.entries(clinicalScores).map(([name, data]) => (
+              <div
+                key={name}
+                className="glass-panel-sm p-3 flex flex-col items-center justify-center text-center border border-teal-500/20"
+              >
+                <span className="text-xs font-bold text-teal-300">{name}</span>
+                <span className="text-lg font-extrabold text-teal-400 my-1">
+                  {data.score} / {data.max_score}
+                </span>
+                <span className="text-[10px] text-slate-300 font-medium">{data.risk || "N/A"}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ── Extracted Clinical Entities ──────────────────────────────── */}
+      <div className="glass-panel p-5 space-y-3">
+        <div className="flex items-center gap-2">
+          <HeartPulse className="w-4 h-4 text-rose-400" />
+          <h3 className="text-sm font-semibold" style={{ color: "hsl(var(--text-primary))" }}>
+            Extracted Clinical Entities
+          </h3>
+        </div>
+
+        {/* Tab Selection */}
+        <div className="flex flex-wrap gap-2 border-b border-slate-700/50 pb-2">
+          {(["vitals", "labs", "diagnoses", "symptoms", "medications"] as const).map((tab) => {
+            const count = (entities[tab] || []).length;
+            return (
+              <button
+                key={tab}
+                onClick={() => setActiveTab(tab)}
+                className={clsx(
+                  "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 capitalize",
+                  activeTab === tab
+                    ? "bg-teal-500/20 text-teal-300 border border-teal-500/40"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/40",
+                )}
+              >
+                {tab} ({count})
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Tab Content */}
+        <div className="flex flex-wrap gap-2 pt-1">
+          {(entities[activeTab] || []).length > 0 ? (
+            (entities[activeTab] || []).map((item, idx) => (
+              <span
+                key={idx}
+                className="px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800/60 text-slate-200 border border-slate-700/60"
+              >
+                {item}
+              </span>
+            ))
+          ) : (
+            <span className="text-xs text-slate-500 italic">No {activeTab} detected in report text.</span>
+          )}
+        </div>
+      </div>
+
+      {/* ── Missing Data Alerts ──────────────────────────────────────── */}
+      {result.missing_data && result.missing_data.length > 0 && (
+        <div className="glass-panel p-5 border-l-4 border-amber-500/80 space-y-2">
+          <div className="flex items-center gap-2">
+            <FileQuestion className="w-4 h-4 text-amber-400" />
+            <h3 className="text-sm font-semibold text-amber-300">
+              Missing Clinical Information Alerts
+            </h3>
+          </div>
+          <ul className="space-y-1">
+            {result.missing_data.map((item, idx) => (
+              <li key={idx} className="text-xs text-slate-300 flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 flex-shrink-0" />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {/* ── Key Findings ────────────────────────────────────────────── */}
       {result.key_findings.length > 0 && (
@@ -219,6 +319,19 @@ export default function SeverityDashboard({
               </li>
             ))}
           </ul>
+        </div>
+      )}
+
+      {/* ── Risk Explanation ─────────────────────────────────────────── */}
+      {result.risk_explanation && (
+        <div className="glass-panel p-6 space-y-3 border-l-2 border-teal-500/50">
+          <div className="flex items-center gap-2">
+            <Info className="w-4 h-4 text-teal-400" />
+            <h3 className="text-sm font-semibold" style={{ color: "hsl(var(--text-primary))" }}>
+              Risk Explanation & Physiology
+            </h3>
+          </div>
+          <p className="text-xs leading-relaxed text-slate-300">{result.risk_explanation}</p>
         </div>
       )}
 

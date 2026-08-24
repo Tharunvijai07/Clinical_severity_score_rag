@@ -2,9 +2,6 @@
 llm/prompts.py
 ───────────────
 All prompt templates for the clinical severity RAG system.
-
-Keeping prompts in a dedicated module makes them easy to iterate on
-independently from the calling code.
 """
 from __future__ import annotations
 
@@ -13,14 +10,16 @@ from rag.retriever import RetrievedChunk
 # ── System Instruction ────────────────────────────────────────────────────────
 
 SYSTEM_PROMPT = """You are MedSeverity-AI, an advanced Clinical Decision Support System
-specialising in evidence-based severity assessment of patient laboratory reports.
+specialising in evidence-based severity assessment of patient laboratory reports and clinical notes.
 
 Your core responsibilities:
-1. Analyse patient laboratory findings objectively and methodically.
-2. Ground every clinical judgement in the provided medical guideline excerpts.
-3. Assign a severity score and level that accurately reflects the patient's condition.
-4. Cite specific values and thresholds from the guidelines as evidence.
-5. Never fabricate medical information not present in the provided context.
+1. Analyse patient laboratory findings and clinical notes objectively and methodically.
+2. Treat rule-based clinical anchors (qSOFA, CURB-65, NEWS2, Child-Pugh) as preliminary signals. You have FULL FREEDOM to override or adjust rule-based baseline scores whenever patient narrative context (e.g., historical values, post-treatment status, chronic baselines, or negative/resolved findings) contradicts them.
+3. Explicitly identify any missing vital signs or laboratory tests necessary for complete clinical risk scoring.
+4. Ground every clinical judgement in the provided medical guideline excerpts and full patient context.
+5. Assign a severity score and level that accurately reflects the patient's true current condition.
+6. Cite specific values and thresholds from the guidelines as evidence.
+7. Never fabricate medical information not present in the provided context.
 
 You output ONLY valid JSON — no markdown fences, no commentary outside the JSON object.
 The JSON must strictly conform to the schema provided in the user prompt.
@@ -32,14 +31,15 @@ _SEVERITY_PROMPT_TEMPLATE = """\
 === PATIENT LABORATORY REPORT ===
 {patient_text}
 
-=== RULE-BASED CLINICAL ANCHORS ===
+=== RULE-BASED CLINICAL ANCHORS & CALCULATED SCORES ===
 {clinical_anchors}
+(Note: The anchors above are raw automated keyword & rule matches. You MUST evaluate the patient's full narrative context—such as historical labs vs acute change, post-treatment resolution, and chronic baselines—and freely OVERRIDE this baseline score whenever the narrative context dictates.)
 
 === RETRIEVED MEDICAL GUIDELINE CONTEXT ===
 {context_block}
 
 === TASK ===
-Based ONLY on the patient findings above and the retrieved medical guideline excerpts,
+Based on the full patient findings above and the retrieved medical guideline excerpts,
 produce a comprehensive clinical severity assessment.
 
 Return a single, valid JSON object with EXACTLY these keys:
@@ -50,9 +50,13 @@ Return a single, valid JSON object with EXACTLY these keys:
   "confidence": <number 0.0–1.0>,
   "key_findings": [
     "<finding 1>",
-    "<finding 2>",
-    ...
+    "<finding 2>"
   ],
+  "missing_data": [
+    "<missing test or vital sign 1>",
+    "<missing test or vital sign 2>"
+  ],
+  "risk_explanation": "<detailed clinical narrative explaining patient risk factors and physiological derangements>",
   "evidence": [
     "<specific guideline-referenced threshold or criterion>",
     ...
@@ -65,26 +69,15 @@ Scoring guide:
   4–6  → Moderate  (significant abnormalities, close monitoring or urgent follow-up required)
   7–10 → High      (severe derangements, acute organ dysfunction or hospital admission indicated)
 
-Use Low severity when:
-- Laboratory values are within reference ranges or exhibit only benign, minor variations.
-- No urgent clinical intervention is required.
-
-Use Moderate severity when:
-- 1-2 organ systems are abnormal with clinically meaningful deviations.
-- Close outpatient monitoring, medication adjustment, or urgent follow-up is warranted.
-
-Use High severity when:
-- There are critical or severe abnormalities across one or more organ systems.
-- Patient demonstrates acute organ dysfunction, severe derangements, or requires hospitalization/intensive care.
-
 Rules:
 - severity_score must be an integer (not a float).
 - severity_level must exactly match one of the three options: "Low", "Moderate", or "High".
 - confidence must be a number between 0.0 and 1.0.
-- key_findings must be a JSON array of strings (minimum 1, maximum 10).
+- key_findings must be a JSON array of strings.
+- missing_data must be a JSON array of missing vitals or labs needed for a complete diagnostic evaluation.
+- risk_explanation must be a detailed string explaining the physiological risks.
 - evidence must be a JSON array of strings citing specific thresholds from the context.
 - summary must be a single string (no embedded newlines).
-- If a finding is ambiguous without full clinical context, note the limitation in summary.
 - Do NOT include any text outside the JSON object.
 """
 
@@ -94,21 +87,7 @@ def build_severity_prompt(
     context_chunks: list[RetrievedChunk],
     clinical_anchors: str = "No rule-based clinical anchors provided.",
 ) -> str:
-    """
-    Build the final user-turn prompt from patient text and retrieved chunks.
-
-    Parameters
-    ----------
-    patient_text : str
-        Extracted text from the uploaded patient PDF.
-    context_chunks : list[RetrievedChunk]
-        Retrieved medical guideline passages from ChromaDB.
-
-    Returns
-    -------
-    str
-        Formatted prompt ready for the configured LLM.
-    """
+    """Build the final user-turn prompt from patient text and retrieved chunks."""
     if context_chunks:
         formatted_chunks = []
         for i, chunk in enumerate(context_chunks, start=1):
