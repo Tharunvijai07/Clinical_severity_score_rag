@@ -21,6 +21,8 @@ from rag.retriever import RetrievedChunk
 from utils.config import CHROMA_COLLECTION_NAME
 from utils.logger import get_logger
 
+from app.api.routes_assessment import router as assessment_router
+
 logger = get_logger(__name__)
 
 app = FastAPI(title="MedSeverity AI API")
@@ -32,6 +34,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(assessment_router)
 
 _pipeline_instance = None
 _analyzer_instance = None
