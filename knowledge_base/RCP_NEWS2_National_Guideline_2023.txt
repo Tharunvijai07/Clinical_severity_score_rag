@@ -1,0 +1,74 @@
+ROYAL COLLEGE OF PHYSICIANS (RCP) LONDON
+NATIONAL EARLY WARNING SCORE 2 (NEWS2) STANDARD CLINICAL GUIDELINE
+Document ID: RCP_NEWS2_2023_EXECUTIVE
+Publication Date: 2023-01-20
+Source Organization: Royal College of Physicians (RCP) London
+URL: https://www.rcplondon.ac.uk/projects/outputs/national-early-warning-score-news-2
+License: Open Government Licence v3.0 / Royal College Clinical Standard
+
+SECTION 1: NEWS2 SCORING PARAMETERS AND THRESHOLDS
+
+The National Early Warning Score 2 (NEWS2) is a standardized scoring system endorsed by the NHS for measuring clinical deterioration in adult hospital inpatients and pre-hospital triage. NEWS2 evaluates 7 physiological parameters:
+
+1. Respiratory Rate (breaths/min):
+   - <= 8: 3 points
+   - 9 to 11: 1 point
+   - 12 to 20: 0 points
+   - 21 to 24: 2 points
+   - >= 25: 3 points
+
+2. Oxygen Saturation SpO2 Scale 1 (%):
+   - <= 91: 3 points
+   - 92 to 93: 2 points
+   - 94 to 95: 1 point
+   - >= 96: 0 points
+
+3. Supplemental Oxygen:
+   - No (Air): 0 points
+   - Yes (Oxygen): 2 points
+
+4. Systolic Blood Pressure (mmHg):
+   - <= 90: 3 points
+   - 91 to 100: 2 points
+   - 101 to 110: 1 point
+   - 111 to 219: 0 points
+   - >= 220: 3 points
+
+5. Heart Rate / Pulse (bpm):
+   - <= 40: 3 points
+   - 41 to 50: 1 point
+   - 51 to 90: 0 points
+   - 91 to 110: 1 point
+   - 111 to 130: 2 points
+   - >= 131: 3 points
+
+6. Level of Consciousness (ACVPU):
+   - Alert (A): 0 points
+   - Confusion / Voice / Pain / Unresponsive (CVPU): 3 points
+
+7. Body Temperature (°C):
+   - <= 35.0: 3 points
+   - 35.1 to 36.0: 1 point
+   - 36.1 to 38.0: 0 points
+   - 38.1 to 39.0: 1 point
+   - >= 39.1: 2 points
+
+SECTION 2: RISK BANDS AND CLINICAL TRIGGER RESPONSE
+
+Total NEWS2 score determines the clinical risk band and required urgent escalation protocol:
+
+- Aggregate Score 0 to 4 (Low Risk):
+  - Clinical Risk: Low.
+  - Action: Ward-based nurse assessment. Minimum 12-hourly physiological monitoring.
+
+- Single Parameter Score 3 (Low-Medium Risk):
+  - Clinical Risk: Low-Medium (Extreme single vital sign abnormality).
+  - Action: Urgent review by registered nurse to decide whether escalation to junior doctor is required. Minimum 4-hourly monitoring.
+
+- Aggregate Score 5 to 6 (Medium Risk):
+  - Clinical Risk: Medium.
+  - Action: Urgent review by clinician / ward doctor with competence in assessing acutely ill patients. Minimum 1-hourly monitoring. Evaluate for sepsis.
+
+- Aggregate Score 7 or Higher (High Risk):
+  - Clinical Risk: High (Severe clinical deterioration).
+  - Action: Immediate emergency response by team with critical care skills (Medical Emergency Team / MET or ICU Outreach). Continuous vital signs monitoring. Urgent assessment for transfer to high-dependency unit (HDU) or ICU.

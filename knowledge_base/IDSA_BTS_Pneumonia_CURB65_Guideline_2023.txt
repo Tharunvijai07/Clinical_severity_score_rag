@@ -1,0 +1,38 @@
+INFECTIOUS DISEASES SOCIETY OF AMERICA (IDSA) & BRITISH THORACIC SOCIETY (BTS)
+CLINICAL PRACTICE GUIDELINE FOR COMMUNITY-ACQUIRED PNEUMONIA & CURB-65 RISK STRATIFICATION
+Document ID: IDSA_BTS_CAP_CURB65_2023
+Publication Date: 2023-05-12
+Source Organization: IDSA / British Thoracic Society (BTS)
+URL: https://www.idsociety.org/practice-guideline/community-acquired-pneumonia/
+License: Public Clinical Practice Guideline
+
+SECTION 1: CURB-65 MORTALITY RISK SCORING CRITERIA
+
+The CURB-65 score is a validated clinical prediction rule for predicting 30-day mortality in community-acquired pneumonia (CAP). Assign 1 point for each positive criterion:
+
+1. C - Confusion: New onset disorientation or acute mental status change (AMT <= 8 or GCS < 15).
+2. U - Urea (BUN): Serum Blood Urea Nitrogen > 19 mg/dL (> 7 mmol/L).
+3. R - Respiratory Rate: Respiratory rate >= 30 breaths per minute.
+4. B - Blood Pressure: Systolic Blood Pressure < 90 mmHg OR Diastolic Blood Pressure <= 60 mmHg.
+5. 65 - Age: Age >= 65 years.
+
+SECTION 2: RISK BANDS, MORTALITY ESTIMATES, AND DISPOSITION CRITERIA
+
+- CURB-65 Score 0 to 1 (Low Risk):
+  - 30-Day Mortality Risk: 0.6% to 2.7%.
+  - Clinical Recommendation: Suitable for outpatient oral antibiotic management (e.g., Amoxicillin or Azithromycin).
+
+- CURB-65 Score 2 (Moderate Risk):
+  - 30-Day Mortality Risk: 6.8% to 9.2%.
+  - Clinical Recommendation: Requires hospital admission for supervised inpatient care or short-stay observation unit. Dual oral/IV antibiotic therapy.
+
+- CURB-65 Score 3 to 5 (High Risk):
+  - 30-Day Mortality Risk: 14.5% to 57.0% (Score 3 = 14%, Score 4-5 = 30-57%).
+  - Clinical Recommendation: Severe pneumonia requiring immediate hospital admission. Evaluate for Intensive Care Unit (ICU) admission, especially if requiring mechanical ventilation or septic shock vasopressor support. Empirical IV Ceftriaxone plus Macrolide (or Fluoroquinolone).
+
+SECTION 3: LABORATORY ANCHORS IN SEVERE PNEUMONIA
+
+- Arterial Blood Gas: PaO2/FiO2 ratio <= 250 indicates severe hypoxemia.
+- Acid-Base Balance: Arterial pH < 7.35 indicates severe respiratory or metabolic acidemia.
+- White Blood Cell Count: Leucopenia (WBC < 4.0 x 10^3/mcL) or Severe Leukocytosis (WBC > 20.0 x 10^3/mcL) indicates severe systemic sepsis.
+- Thrombocytopenia: Platelet count < 100,000 /mcL is a minor criterion for severe CAP.

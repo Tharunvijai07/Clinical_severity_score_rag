@@ -61,23 +61,25 @@ export default function App() {
         : 0;
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: "hsl(var(--bg-deep))" }}>
-      {/* Header */}
-      <div className="sticky top-0 z-30 px-4 pt-4">
-        <Header />
-      </div>
+    <div className="min-h-screen flex flex-col bg-slate-950 text-slate-100 font-sans">
+      {/* Top Navbar Header */}
+      <header className="sticky top-0 z-40 bg-slate-950/95 backdrop-blur-xl border-b border-slate-800/80 px-6 py-3 shadow-lg shadow-black/40">
+        <div className="max-w-[1650px] mx-auto">
+          <Header />
+        </div>
+      </header>
 
-      {/* Body */}
-      <div className="flex-1 flex flex-col lg:flex-row gap-5 p-4 pt-5 max-w-[1400px] mx-auto w-full">
-        {/* Sidebar */}
-        <div className="lg:w-72 xl:w-80 flex-shrink-0">
-          <div className="lg:sticky lg:top-24">
+      {/* Main Layout Container */}
+      <div className="flex-1 flex flex-col xl:flex-row gap-6 p-4 pt-6 max-w-[1650px] mx-auto w-full">
+        {/* Left Sidebar */}
+        <div className="xl:w-72 flex-shrink-0">
+          <div className="xl:sticky xl:top-20">
             <Sidebar />
           </div>
         </div>
 
-        {/* Main content */}
-        <main className="flex-1 min-w-0 space-y-5" id="main-content">
+        {/* Main Content Workspace */}
+        <main className="flex-1 min-w-0 space-y-6" id="main-content">
           {/* Step indicator */}
           <div className="glass-panel px-5 py-3">
             <StepIndicator steps={STEPS} currentStep={currentStep} />
@@ -101,10 +103,10 @@ export default function App() {
                 </div>
               </div>
               <div className="text-center space-y-1">
-                <p className="text-sm font-semibold" style={{ color: "hsl(var(--text-primary))" }}>
+                <p className="text-sm font-semibold text-slate-200">
                   Analyzing Clinical Report
                 </p>
-                <p className="text-xs" style={{ color: "hsl(var(--text-muted))" }}>
+                <p className="text-xs text-slate-400">
                   Extracting text → Retrieving guidelines → Generating assessment…
                 </p>
               </div>
@@ -117,15 +119,15 @@ export default function App() {
             </div>
           )}
 
-          {/* Error */}
+          {/* Error state */}
           {analyzeMutation.isError && (
             <div
-              className="glass-panel p-5 border-red-500/30 animate-fade-in-up"
+              className="glass-panel p-5 border-red-500/30 animate-fade-in-up bg-red-950/20"
               role="alert"
               id="analysis-error"
             >
               <p className="text-sm font-semibold text-red-400">Analysis Failed</p>
-              <p className="text-xs mt-1 text-red-400/70">
+              <p className="text-xs mt-1 text-red-400/80">
                 {analyzeMutation.error instanceof Error
                   ? analyzeMutation.error.message
                   : "An unexpected error occurred. Check the backend logs."}
@@ -133,24 +135,31 @@ export default function App() {
             </div>
           )}
 
-          {/* Results */}
+          {/* Results: Split View with Assessment Dashboard on Left, Extracted Text & Guidelines Side Panel on Right */}
           {result && (
-            <>
-              <ExtractedText text={result.extracted_text} />
-              <RetrievedChunks chunks={result.retrieved_chunks} />
-              <SeverityDashboard
-                result={result.severity_result}
-                chunks={result.retrieved_chunks}
-                extractedText={result.extracted_text}
-                rawResponse={result.raw_model_response}
-              />
-            </>
+            <div className="grid grid-cols-1 2xl:grid-cols-12 gap-6 items-start">
+              {/* Left Column: Severity Assessment Dashboard */}
+              <div className="2xl:col-span-7 space-y-6 min-w-0">
+                <SeverityDashboard
+                  result={result.severity_result}
+                  chunks={result.retrieved_chunks}
+                  extractedText={result.extracted_text}
+                  rawResponse={result.raw_model_response}
+                />
+              </div>
+
+              {/* Right Side Panel: Extracted Clinical Text & Retrieved Guidelines */}
+              <div className="2xl:col-span-5 space-y-6 2xl:sticky 2xl:top-20 max-h-[calc(100vh-6.5rem)] overflow-y-auto pr-1">
+                <ExtractedText text={result.extracted_text} />
+                <RetrievedChunks chunks={result.retrieved_chunks} />
+              </div>
+            </div>
           )}
         </main>
       </div>
 
       {/* Footer */}
-      <footer className="text-center py-6 text-[11px]" style={{ color: "hsl(var(--text-muted))" }}>
+      <footer className="text-center py-6 text-[11px] text-slate-500 border-t border-slate-800/40 mt-10">
         MedSeverity AI • RAG-Powered Clinical Decision Support
       </footer>
     </div>

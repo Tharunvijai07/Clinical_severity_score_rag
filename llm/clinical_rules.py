@@ -48,21 +48,41 @@ class ClinicalAnchorAssessment:
 
 
 _LAB_ALIASES = {
-    "creatinine": ["creatinine", "cr"],
-    "bun": ["bun", "blood urea nitrogen"],
-    "potassium": ["potassium", "k"],
+    "creatinine": ["creatinine", "cr", "serum creatinine"],
+    "bun": ["bun", "blood urea nitrogen", "urea"],
+    "potassium": ["potassium", "k", "serum potassium"],
+    "sodium": ["sodium", "na", "serum sodium"],
+    "chloride": ["chloride", "cl", "serum chloride"],
+    "bicarbonate": ["bicarbonate", "hco3", "hco3-", "bicarb", "co2"],
+    "glucose": ["glucose", "glu", "blood glucose"],
+    "calcium": ["calcium", "ca", "serum calcium"],
+    "magnesium": ["magnesium", "mg", "serum magnesium"],
+    "phosphate": ["phosphate", "phosphorus", "po4"],
+    "ast": ["ast", "sgot"],
+    "alt": ["alt", "sgpt"],
+    "alk_phos": ["alkaline phosphatase", "alk phos", "alp"],
+    "total_protein": ["total protein", "tp"],
+    "albumin": ["albumin", "alb"],
+    "bilirubin": ["bilirubin", "total bilirubin", "tbil"],
     "hemoglobin": ["hemoglobin", "hb", "hgb"],
+    "hematocrit": ["hematocrit", "hct"],
     "platelets": ["platelets", "plt"],
-    "inr": ["inr"],
-    "lactate": ["lactate"],
-    "ph": ["ph"],
-    "hco3": ["hco3", "hco3-", "bicarbonate"],
     "wbc": ["wbc", "white blood cell", "leukocytes"],
-    "bilirubin": ["bilirubin"],
-    "albumin": ["albumin"],
-    "alt": ["alt"],
-    "ast": ["ast"],
-    "troponin": ["troponin"],
+    "rbc": ["rbc", "red blood cell"],
+    "inr": ["inr"],
+    "pt": ["pt", "prothrombin time"],
+    "ptt": ["ptt", "aptt"],
+    "lactate": ["lactate", "lactic acid"],
+    "ph": ["ph"],
+    "troponin": ["troponin", "trop i", "hs-troponin"],
+    "bnp": ["bnp", "nt-probnp"],
+    "crp": ["crp", "c-reactive protein"],
+    "esr": ["esr", "sed rate"],
+    "d_dimer": ["d-dimer", "ddimer"],
+    "procalcitonin": ["procalcitonin", "pct"],
+    "egfr": ["egfr", "gfr"],
+    "tsh": ["tsh"],
+    "hba1c": ["hba1c", "a1c"],
     "oxygen_saturation": ["oxygen saturation", "spo2", "o2 sat"],
     "systolic_bp": ["systolic bp", "sbp", "systolic blood pressure"],
     "diastolic_bp": ["diastolic bp", "dbp", "diastolic blood pressure"],
@@ -75,7 +95,7 @@ _LAB_ALIASES = {
 
 def _extract_value(text: str, aliases: list[str]) -> float | None:
     for alias in aliases:
-        pattern = rf"\b{re.escape(alias)}\b\s*[:=\-]?\s*([<>]?\s*\d+(?:\.\d+)?)(?!\s*-\s*\d)"
+        pattern = rf"\b{re.escape(alias)}\b\s*[:=\-\|\t]?\s*([<>]?\s*\d+(?:\.\d+)?)(?!\s*-\s*\d)"
         match = re.search(pattern, text, flags=re.IGNORECASE)
         if match:
             try:
@@ -124,11 +144,34 @@ def extract_clinical_entities(text: str) -> dict[str, list[str]]:
     if temp is not None:
         entities["vitals"].append(f"Temperature: {temp:g} °C")
 
-    # Extract Key Labs
-    for lab_name in ["creatinine", "bun", "potassium", "hemoglobin", "platelets", "inr", "lactate", "bilirubin", "wbc"]:
-        val = _extract_value(text, _LAB_ALIASES[lab_name])
+    # Extract All Known Labs
+    lab_keys = [
+        "creatinine", "bun", "potassium", "sodium", "chloride", "bicarbonate",
+        "glucose", "calcium", "magnesium", "phosphate", "ast", "alt", "alk_phos",
+        "total_protein", "albumin", "bilirubin", "hemoglobin", "hematocrit",
+        "platelets", "wbc", "rbc", "inr", "pt", "ptt", "lactate", "ph",
+        "troponin", "bnp", "crp", "esr", "d_dimer", "procalcitonin", "egfr", "tsh", "hba1c"
+    ]
+    
+    label_map = {
+        "creatinine": "Creatinine", "bun": "BUN", "potassium": "Potassium",
+        "sodium": "Sodium", "chloride": "Chloride", "bicarbonate": "Bicarbonate",
+        "glucose": "Glucose", "calcium": "Calcium", "magnesium": "Magnesium",
+        "phosphate": "Phosphate", "ast": "AST", "alt": "ALT", "alk_phos": "Alk Phos",
+        "total_protein": "Total Protein", "albumin": "Albumin", "bilirubin": "Bilirubin",
+        "hemoglobin": "Hemoglobin", "hematocrit": "Hematocrit", "platelets": "Platelets",
+        "wbc": "WBC", "rbc": "RBC", "inr": "INR", "pt": "PT", "ptt": "PTT",
+        "lactate": "Lactate", "ph": "pH", "troponin": "Troponin", "bnp": "BNP",
+        "crp": "CRP", "esr": "ESR", "d_dimer": "D-Dimer", "procalcitonin": "Procalcitonin",
+        "egfr": "eGFR", "tsh": "TSH", "hba1c": "HbA1c"
+    }
+
+    for lab_key in lab_keys:
+        aliases = _LAB_ALIASES.get(lab_key, [lab_key])
+        val = _extract_value(text, aliases)
         if val is not None:
-            entities["labs"].append(f"{lab_name.capitalize()}: {val:g}")
+            label = label_map.get(lab_key, lab_key.capitalize())
+            entities["labs"].append(f"{label}: {val:g}")
 
     # Extract Common Diagnoses
     diag_keywords = [

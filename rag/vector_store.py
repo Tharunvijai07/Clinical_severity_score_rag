@@ -72,6 +72,7 @@ class VectorStore:
         self,
         chunks: list[str],
         metadatas: list[dict[str, Any]] | None = None,
+        ids: list[str] | None = None,
     ) -> int:
         """
         Upsert chunks into the collection.
@@ -81,7 +82,9 @@ class VectorStore:
         chunks : list[str]
             Text chunks to store.
         metadatas : list[dict], optional
-            Parallel list of metadata dicts (e.g. {"source": "sepsis_guidelines"}).
+            Parallel list of metadata dicts.
+        ids : list[str], optional
+            Parallel list of custom document IDs.
 
         Returns
         -------
@@ -92,14 +95,14 @@ class VectorStore:
         if not chunks:
             return 0
 
-        ids = [_make_id(c) for c in chunks]
+        chunk_ids = ids or [_make_id(c) for c in chunks]
         metas = metadatas or [{}] * len(chunks)
 
         # Upsert in batches of 100 to stay within ChromaDB limits
         batch_size = 100
         upserted = 0
         for i in range(0, len(chunks), batch_size):
-            batch_ids   = ids[i : i + batch_size]
+            batch_ids   = chunk_ids[i : i + batch_size]
             batch_docs  = chunks[i : i + batch_size]
             batch_metas = metas[i : i + batch_size]
             self._collection.upsert(

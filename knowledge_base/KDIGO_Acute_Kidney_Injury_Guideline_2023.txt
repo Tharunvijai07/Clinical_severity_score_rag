@@ -1,0 +1,47 @@
+KIDNEY DISEASE: IMPROVING GLOBAL OUTCOMES (KDIGO)
+CLINICAL PRACTICE GUIDELINE FOR ACUTE KIDNEY INJURY (AKI) & RENAL ANCHORS
+Document ID: KDIGO_AKI_2023_GUIDELINE
+Publication Date: 2023-03-10
+Source Organization: KDIGO (Kidney Disease: Improving Global Outcomes)
+URL: https://kdigo.org/guidelines/acute-kidney-injury/
+License: Public Clinical Practice Guideline
+
+SECTION 1: KDIGO AKI STAGING DEFINITIONS
+
+Acute Kidney Injury (AKI) is diagnosed by serum creatinine elevation or oliguria according to KDIGO criteria:
+
+- KDIGO Stage 1:
+  - Serum Creatinine: 1.5 to 1.9 times baseline OR >= 0.3 mg/dL (>= 26.5 umol/L) increase within 48 hours.
+  - Urine Output: < 0.5 mL/kg/h for 6 to 12 hours.
+
+- KDIGO Stage 2:
+  - Serum Creatinine: 2.0 to 2.9 times baseline.
+  - Urine Output: < 0.5 mL/kg/h for >= 12 hours.
+
+- KDIGO Stage 3 (Severe AKI):
+  - Serum Creatinine: 3.0 times baseline OR increase to >= 4.0 mg/dL (>= 353.6 umol/L) OR initiation of renal replacement therapy.
+  - Urine Output: < 0.3 mL/kg/h for >= 24 hours OR Anuria for >= 12 hours.
+
+SECTION 2: CRITICAL POTASSIUM AND ACID-BASE THRESHOLDS
+
+Hyperkalemia Management in Renal Failure:
+- Serum Potassium 5.0 to 5.4 mEq/L: Mild elevation. Monitor and review potassium-sparing medications.
+- Serum Potassium 5.5 to 5.9 mEq/L: Moderate hyperkalemia. Initiate dietary restrictions, IV loop diuretics, and oral potassium binders.
+- Serum Potassium >= 6.0 mEq/L: Severe / Life-Threatening Hyperkalemia. Triggers emergency protocol: 
+  1. IV Calcium Gluconate (10 mL 10%) for cardiac membrane stabilization.
+  2. IV Regular Insulin (10 units) plus 50 mL 50% Dextrose for intracellular potassium shift.
+  3. Nebulized Albuterol.
+  4. Evaluate for emergency hemodialysis.
+
+Serum Creatinine Severity Anchors:
+- Serum Creatinine 2.0 to 4.9 mg/dL: Moderately elevated, indicates significant renal impairment.
+- Serum Creatinine >= 5.0 mg/dL: Severe renal failure. High risk of uremic encephalopathy, pericarditis, and fluid overload.
+
+SECTION 3: URGENT INDICATIONS FOR RENAL REPLACEMENT THERAPY (RRT)
+
+Urgent dialysis / RRT is indicated in AKI when any of the following "AEIOU" criteria are met:
+- A - Acidosis: Severe refractory metabolic acidosis (pH < 7.15 or HCO3 < 10 mEq/L).
+- E - Electrolytes: Severe refractory hyperkalemia (K >= 6.5 mEq/L or rising rapidly with ECG changes).
+- I - Ingestion: Toxic ingestions (Lithium, Ethylene Glycol, Salicylates).
+- O - Overload: Refractory volume overload / pulmonary edema non-responsive to diuretics.
+- U - Uremia: Symptomatic uremia (Uremic pericarditis, uremic encephalopathy, or BUN > 100 mg/dL).

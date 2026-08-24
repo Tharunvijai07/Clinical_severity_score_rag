@@ -1,0 +1,53 @@
+AMERICAN ASSOCIATION FOR THE STUDY OF LIVER DISEASES (AASLD)
+CLINICAL PRACTICE GUIDELINES FOR MANAGEMENT OF CIRRHOSIS & CHILD-PUGH SEVERITY CLASSIFICATION
+Document ID: AASLD_CHILD_PUGH_2023
+Publication Date: 2023-02-18
+Source Organization: American Association for the Study of Liver Diseases (AASLD)
+URL: https://www.aasld.org/practice-guidelines/cirrhosis-management
+License: Public Clinical Practice Guideline
+
+SECTION 1: CHILD-PUGH SCORE PARAMETERS AND POINT ALLOCATION
+
+The Child-Pugh score (Child-Turcotte-Pugh) assesses the prognosis and severity of chronic liver disease and cirrhosis. Scoring evaluates 5 parameters (1 to 3 points per parameter, score range 5 to 15):
+
+1. Total Bilirubin (mg/dL):
+   - < 2.0: 1 point
+   - 2.0 to 3.0: 2 points
+   - > 3.0: 3 points
+
+2. Serum Albumin (g/dL):
+   - > 3.5: 1 point
+   - 2.8 to 3.5: 2 points
+   - < 2.8: 3 points
+
+3. Prothrombin Time / INR:
+   - INR < 1.7: 1 point
+   - INR 1.7 to 2.3: 2 points
+   - INR > 2.3: 3 points
+
+4. Ascites:
+   - None (Absent): 1 point
+   - Mild / Controlled by diuretics: 2 points
+   - Moderate to Severe / Refractory ascites: 3 points
+
+5. Hepatic Encephalopathy:
+   - None (Grade 0): 1 point
+   - Grade 1 to 2 (Mild confusion, sleep inversion, asterixis): 2 points
+   - Grade 3 to 4 (Somnolence, stupor, coma): 3 points
+
+SECTION 2: CHILD-PUGH CLASSIFICATION BANDS AND PROGNOSIS
+
+- Child-Pugh Class A (Score 5 to 6 - Well-compensated liver disease):
+  - Risk Level: Low.
+  - 1-Year Survival Rate: 100%. 2-Year Survival Rate: 85%.
+  - Clinical Plan: Outpatient surveillance for esophageal varices and hepatocellular carcinoma (HCC).
+
+- Child-Pugh Class B (Score 7 to 9 - Moderately decompensated liver disease):
+  - Risk Level: Medium.
+  - 1-Year Survival Rate: 80%. 2-Year Survival Rate: 60%.
+  - Clinical Plan: Evaluate for liver transplantation referral. Diuretic therapy for ascites, Lactulose/Rifaximin for encephalopathy.
+
+- Child-Pugh Class C (Score 10 to 15 - Severely decompensated liver failure):
+  - Risk Level: High (Severe Hepatic Dysfunction).
+  - 1-Year Survival Rate: 45%. 2-Year Survival Rate: 35%.
+  - Clinical Plan: Urgent liver transplant evaluation. High risk of spontaneous bacterial peritonitis (SBP), hepatorenal syndrome (HRS), and variceal bleeding. Inpatient care or HDU monitoring required.

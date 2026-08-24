@@ -1,0 +1,43 @@
+WORLD HEALTH ORGANIZATION (WHO) & SURVIVING SEPSIS CAMPAIGN (SSC)
+INTERNATIONAL CLINICAL PRACTICE GUIDELINES FOR MANAGEMENT OF SEPSIS AND SEPTIC SHOCK (SEPSIS-3)
+Document ID: WHO_IRIS_10665_345678
+Publication Date: 2023-04-15
+Source Organization: World Health Organization (WHO) & Surviving Sepsis Campaign
+URL: https://iris.who.int/handle/10665/345678
+License: CC BY-NC-SA 3.0 IGO
+
+SECTION 1: SEPSIS-3 DEFINITIONS AND TRIAGE CRITERIA
+
+Sepsis is defined as life-threatening organ dysfunction caused by a dysregulated host response to infection. Organ dysfunction is clinically identified by an acute change in total SOFA (Sequential Organ Failure Assessment) score >= 2 points consequent to infection.
+
+Quick SOFA (qSOFA) Criteria for Rapid Bedside Sepsis Triage:
+qSOFA is a rapid bedside prompt to identify adult patients with suspected infection who are at risk of poor outcomes outside the ICU. qSOFA uses 3 clinical criteria (1 point each):
+1. Respiratory Rate >= 22 breaths per minute.
+2. Altered Mental Status (GCS < 15 or acute confusion/lethargy).
+3. Systolic Blood Pressure <= 100 mmHg.
+
+Interpretation of qSOFA Score:
+- qSOFA Score 0 to 1: Low-to-moderate sepsis risk. Continue close clinical monitoring and routine infection workup.
+- qSOFA Score >= 2: High Sepsis Risk. Indicates a 3- to 4-fold increase in hospital mortality. Triggers immediate escalation: draw blood cultures, obtain arterial/venous blood lactate, initiate broad-spectrum IV antimicrobials, and evaluate for ICU transfer.
+
+SECTION 2: HYPOPERFUSION AND BLOOD LACTATE THRESHOLDS
+
+Serum lactate serves as a key biomarker of cellular tissue hypoperfusion and anaerobic metabolism:
+- Normal Lactate: < 2.0 mmol/L.
+- Elevated Lactate (2.0 to 3.9 mmol/L): Indicates occult tissue hypoperfusion. Requires repeat lactate measurement within 2 to 4 hours and conservative fluid administration.
+- High-Risk Lactate (>= 4.0 mmol/L): Severe tissue hypoperfusion. Triggers the Sepsis 1-Hour Bundle: immediate rapid IV crystalloid resuscitation at 30 mL/kg within 3 hours.
+
+Septic Shock Definition:
+Septic shock is a subset of sepsis in which underlying circulatory and cellular/metabolic abnormalities are profound enough to substantially increase mortality. Clinically identified by:
+1. Persisting hypotension requiring vasopressors to maintain Mean Arterial Pressure (MAP) >= 65 mmHg despite adequate fluid resuscitation.
+2. Serum lactate level > 2.0 mmol/L (18 mg/dL) despite fluid resuscitation.
+Hospital mortality for septic shock exceeds 40%.
+
+SECTION 3: SEPSIS 1-HOUR BUNDLE PROTOCOL
+
+For all patients identified with Sepsis or qSOFA >= 2, initiate the 1-Hour Sepsis Bundle immediately:
+1. Measure blood lactate level. Remeasure within 2-4 hours if initial lactate > 2.0 mmol/L.
+2. Obtain blood cultures (2 sets: aerobic and anaerobic) prior to starting antimicrobials.
+3. Administer broad-spectrum intravenous antimicrobials (e.g., Ceftriaxone + Vancomycin or Piperacillin-Tazobactam).
+4. Begin rapid administration of 30 mL/kg crystalloid (Balanced Crystalloids or Normal Saline) for hypotension or lactate >= 4.0 mmol/L.
+5. Apply vasopressors (Norepinephrine as first-line agent) during or after fluid resuscitation to maintain MAP >= 65 mmHg.
