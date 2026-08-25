@@ -15,17 +15,17 @@ export default function RetrievedChunks({ chunks }: RetrievedChunksProps) {
   if (chunks.length === 0) return null;
 
   return (
-    <div className="glass-panel p-5 space-y-4 animate-fade-in-up" id="retrieved-chunks-panel">
+    <div className="glass-panel p-5 space-y-4 animate-fade-in-up bg-white shadow-md" id="retrieved-chunks-panel">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between pb-2 border-b border-slate-200">
         <div className="flex items-center gap-2">
-          <BookOpen className="w-4 h-4 text-teal-400" />
-          <h2 className="text-sm font-semibold text-slate-100">
+          <BookOpen className="w-4 h-4 text-teal-600" />
+          <h2 className="text-sm font-bold text-slate-900">
             Retrieved Medical Guidelines
           </h2>
         </div>
-        <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-teal-500/15 text-teal-400 border border-teal-500/25">
-          {chunks.length} chunks
+        <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200">
+          {chunks.length} chunks matched
         </span>
       </div>
 
@@ -39,21 +39,21 @@ export default function RetrievedChunks({ chunks }: RetrievedChunksProps) {
           return (
             <div
               key={index}
-              className="glass-panel-sm p-4 space-y-2.5 rounded-xl bg-slate-900/60 border border-slate-800 hover:border-teal-500/30 transition-all"
+              className="glass-panel-sm p-4 space-y-2.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-teal-300 hover:shadow-sm transition-all"
             >
               {/* Source & similarity */}
               <div className="flex items-center justify-between gap-3">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 truncate">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 truncate">
                   {chunk.source.replace(/\.[^.]+$/, "").replace(/[_-]/g, " ")}
                 </span>
                 <span
                   className={clsx(
-                    "text-[11px] font-bold tabular-nums flex-shrink-0",
+                    "text-[11px] font-extrabold tabular-nums flex-shrink-0 px-2 py-0.5 rounded border",
                     similarity >= 75
-                      ? "text-emerald-400"
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                       : similarity >= 50
-                        ? "text-amber-400"
-                        : "text-amber-500",
+                        ? "bg-amber-50 text-amber-700 border-amber-200"
+                        : "bg-slate-100 text-slate-700 border-slate-200",
                   )}
                 >
                   {formatPercent(chunk.similarity)} match
@@ -66,7 +66,7 @@ export default function RetrievedChunks({ chunks }: RetrievedChunksProps) {
               </div>
 
               {/* Text snippet */}
-              <p className="text-xs leading-relaxed text-slate-300 font-mono">
+              <p className="text-xs leading-relaxed text-slate-800 font-mono">
                 {displayText}
                 {!isExpanded && chunk.text.length > 180 && "…"}
               </p>
@@ -75,9 +75,9 @@ export default function RetrievedChunks({ chunks }: RetrievedChunksProps) {
               {chunk.text.length > 180 && (
                 <button
                   onClick={() => setExpandedIndex(isExpanded ? null : index)}
-                  className="flex items-center gap-1 text-[11px] font-semibold text-teal-400 hover:text-teal-300 transition-colors"
+                  className="flex items-center gap-1 text-[11px] font-bold text-teal-700 hover:text-teal-800 transition-colors"
                 >
-                  {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                  {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                   {isExpanded ? "Collapse" : "Read more"}
                 </button>
               )}

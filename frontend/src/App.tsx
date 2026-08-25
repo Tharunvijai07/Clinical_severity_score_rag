@@ -61,9 +61,9 @@ export default function App() {
         : 0;
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-950 text-slate-100 font-sans">
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans">
       {/* Top Navbar Header */}
-      <header className="sticky top-0 z-40 bg-slate-950/95 backdrop-blur-xl border-b border-slate-800/80 px-6 py-3 shadow-lg shadow-black/40">
+      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-xl border-b border-slate-200/90 px-6 py-3.5 shadow-sm">
         <div className="max-w-[1650px] mx-auto">
           <Header />
         </div>
@@ -81,7 +81,7 @@ export default function App() {
         {/* Main Content Workspace */}
         <main className="flex-1 min-w-0 space-y-6" id="main-content">
           {/* Step indicator */}
-          <div className="glass-panel px-5 py-3">
+          <div className="glass-panel px-6 py-3.5 bg-white shadow-sm border border-slate-200">
             <StepIndicator steps={STEPS} currentStep={currentStep} />
           </div>
 
@@ -96,22 +96,22 @@ export default function App() {
 
           {/* Loading state */}
           {analyzeMutation.isPending && (
-            <div className="glass-panel p-10 flex flex-col items-center justify-center gap-4 animate-fade-in-up">
+            <div className="glass-panel p-10 flex flex-col items-center justify-center gap-4 animate-fade-in-up bg-white shadow-md">
               <div className="relative">
-                <div className="w-16 h-16 rounded-2xl bg-teal-500/10 border border-teal-500/20 flex items-center justify-center">
-                  <Loader2 className="w-8 h-8 text-teal-400 animate-spin" />
+                <div className="w-16 h-16 rounded-2xl bg-teal-50 border border-teal-200 flex items-center justify-center shadow-sm">
+                  <Loader2 className="w-8 h-8 text-teal-600 animate-spin" />
                 </div>
               </div>
               <div className="text-center space-y-1">
-                <p className="text-sm font-semibold text-slate-200">
+                <p className="text-base font-bold text-slate-900">
                   Analyzing Clinical Report
                 </p>
-                <p className="text-xs text-slate-400">
-                  Extracting text → Retrieving guidelines → Generating assessment…
+                <p className="text-xs font-medium text-slate-500">
+                  Extracting parameters → Retrieving RAG guidelines → Synthesizing severity assessment…
                 </p>
               </div>
               {/* Shimmer placeholders */}
-              <div className="w-full space-y-3 mt-2">
+              <div className="w-full space-y-3 mt-2 max-w-md">
                 <div className="shimmer-loading h-4 w-3/4 mx-auto" />
                 <div className="shimmer-loading h-4 w-1/2 mx-auto" />
                 <div className="shimmer-loading h-4 w-2/3 mx-auto" />
@@ -122,12 +122,12 @@ export default function App() {
           {/* Error state */}
           {analyzeMutation.isError && (
             <div
-              className="glass-panel p-5 border-red-500/30 animate-fade-in-up bg-red-950/20"
+              className="glass-panel p-5 border-red-200 animate-fade-in-up bg-red-50 text-red-900 shadow-sm"
               role="alert"
               id="analysis-error"
             >
-              <p className="text-sm font-semibold text-red-400">Analysis Failed</p>
-              <p className="text-xs mt-1 text-red-400/80">
+              <p className="text-sm font-bold text-red-700">Analysis Failed</p>
+              <p className="text-xs mt-1 text-red-600 font-medium">
                 {analyzeMutation.error instanceof Error
                   ? analyzeMutation.error.message
                   : "An unexpected error occurred. Check the backend logs."}
@@ -159,8 +159,8 @@ export default function App() {
       </div>
 
       {/* Footer */}
-      <footer className="text-center py-6 text-[11px] text-slate-500 border-t border-slate-800/40 mt-10">
-        MedSeverity AI • RAG-Powered Clinical Decision Support
+      <footer className="text-center py-6 text-xs font-semibold text-slate-500 border-t border-slate-200 bg-white mt-10">
+        MedSeverity AI • RAG-Powered Clinical Decision Support System
       </footer>
     </div>
   );
