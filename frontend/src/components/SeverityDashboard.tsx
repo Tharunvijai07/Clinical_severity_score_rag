@@ -154,9 +154,38 @@ export default function SeverityDashboard({
 
   const entities = result.extracted_entities || {};
   const clinicalScores = result.clinical_scores || {};
+  const totalEntityCount = Object.values(entities).reduce((acc, curr) => acc + (curr?.length || 0), 0);
+  const hasClinicalData = totalEntityCount > 0 || Object.keys(clinicalScores).length > 0;
+
+  const isIrrelevantDoc =
+    !hasClinicalData &&
+    (
+      result.summary.toLowerCase().includes("irrelevant") ||
+      result.summary.toLowerCase().includes("non-clinical") ||
+      (result.risk_explanation || "").toLowerCase().includes("non-clinical") ||
+      (result.risk_explanation || "").toLowerCase().includes("irrelevant") ||
+      result.key_findings.some(
+        (f) => f.toLowerCase().includes("irrelevant") || f.toLowerCase().includes("non-clinical")
+      )
+    );
 
   return (
     <div className="space-y-5 animate-fade-in-up delay-300" id="severity-dashboard">
+      {/* ── Irrelevant Document Banner ─────────────────────────────────── */}
+      {isIrrelevantDoc && (
+        <div className="glass-panel p-5 border-l-4 border-amber-500 bg-amber-950/30 space-y-2 animate-slide-in" id="irrelevant-doc-banner">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-5 h-5 text-amber-400" />
+            <h3 className="text-base font-bold text-amber-300">
+              Irrelevant Document Uploaded
+            </h3>
+          </div>
+          <p className="text-xs text-amber-200/90 leading-relaxed">
+            The uploaded file does not appear to contain patient clinical findings, lab results, or vital signs. No medical entities were detected in the text.
+          </p>
+        </div>
+      )}
+
       {/* ── Score + Level row ───────────────────────────────────────── */}
       <div className="glass-panel p-6">
         <div className="flex items-center gap-2 mb-5">

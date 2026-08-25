@@ -95,10 +95,21 @@ class SeverityAnalyzer:
         context_chunks = context_chunks or []
         anchors = evaluate_clinical_anchors(patient_text)
 
+        total_entities = sum(len(v) for v in anchors.extracted_entities.values())
+        has_clinical_data = (total_entities > 0) or (len(anchors.clinical_scores) > 0)
+
+        anchor_block = anchors.to_prompt_block()
+        if not has_clinical_data:
+            anchor_block += "\n- WARNING: 0 clinical entities (vitals, labs, diagnoses, symptoms, medications) were detected in this document. If this is an irrelevant non-clinical document, assign severity_score=0."
+        else:
+            anchor_block += f"\n- CONFIRMED: Valid clinical entities ({total_entities}) and/or clinical scores ({len(anchors.clinical_scores)}) were detected in this report."
+
         logger.info(
             f"Starting severity analysis — "
             f"patient_text={len(patient_text):,} chars, "
             f"context_chunks={len(context_chunks)}, "
+            f"total_entities={total_entities}, "
+            f"has_clinical_data={has_clinical_data}, "
             f"anchor={anchors.level} ({anchors.score}/10)"
         )
 
@@ -106,7 +117,7 @@ class SeverityAnalyzer:
         prompt = build_severity_prompt(
             patient_text,
             context_chunks,
-            clinical_anchors=anchors.to_prompt_block(),
+            clinical_anchors=anchor_block,
         )
 
         # 2. Call OpenRouter
@@ -123,6 +134,32 @@ class SeverityAnalyzer:
         result = self._parse_response(raw)
         result.clinical_scores = anchors.clinical_scores
         result.extracted_entities = anchors.extracted_entities
+
+        # Post-process safeguards:
+        if has_clinical_data:
+            # If document HAS clinical data (vitals, labs, calculators), it CANNOT be an irrelevant doc!
+            # Ensure severity score is at least the rule-based anchor score if calculated scores exist
+            if anchors.score > result.severity_score:
+                result.severity_score = anchors.score
+                result.severity_level = anchors.level
+
+            # If LLM erroneously mentioned "irrelevant document" for a report with clinical data, clean up summary/findings
+            if "irrelevant" in result.summary.lower() or "non-clinical" in result.summary.lower():
+                result.summary = f"Patient clinical report evaluated with rule baseline severity {anchors.level} (Score {anchors.score}/10). Key clinical findings and parameters were detected and synthesized."
+            result.key_findings = [f for f in result.key_findings if "irrelevant document" not in f.lower()]
+            if not result.key_findings and anchors.findings:
+                result.key_findings = [f.split(" (+")[0] for f in anchors.findings]
+        else:
+            # If NO clinical data exists and flagged as irrelevant document, clear missing_data alerts
+            is_irrelevant = (
+                "irrelevant" in result.summary.lower()
+                or "non-clinical" in result.summary.lower()
+                or "irrelevant" in result.risk_explanation.lower()
+                or any("irrelevant" in k.lower() for k in result.key_findings)
+            )
+            if is_irrelevant:
+                result.missing_data = []
+
         return result
 
     # ── Parsing helpers ────────────────────────────────────────────────────────
