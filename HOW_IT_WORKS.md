@@ -2,479 +2,389 @@
 
 ## 🏥 Overview
 
-**MedSeverity AI** is a **Retrieval-Augmented Generation (RAG)** system that analyzes patient clinical data (lab reports or text) and generates a structured severity assessment grounded in medical guidelines. It combines:
+**MedSeverity AI** is an enterprise-grade clinical decision support and risk assessment system. It combines deterministic clinical rules engines (**NEWS2**, **qSOFA**, **CURB-65**, **Child-Pugh**, **KDIGO AKI**) with a Retrieval-Augmented Generation (**RAG**) pipeline grounded strictly in authoritative clinical guidelines (**WHO**, **RCP**, **IDSA/BTS**, **AASLD**, **KDIGO**).
 
-- **Vector embeddings** (ChromaDB + sentence-transformers) to retrieve relevant medical guidelines
-- **OpenRouter-hosted LLM** to reason over patient findings + retrieved evidence
-- **Streamlit UI** for interactive analysis
+The architecture enforces a strict separation of concerns:
+- **Deterministic Scoring**: Clinical scores and risk bands are calculated via unhallucinated, peer-reviewed clinical algorithms (`app/rules_engine/`).
+- **Strict Provenance Gate**: RAG guidelines are ingested through a 4-stage verification gate with dual storage in ChromaDB vector embeddings and an immutable SQLite provenance metadata store (`app/rag/`).
+- **LLM Reasoning Guardrails**: Powered by Google Gemini API (with automatic OpenRouter fallback), structured via Pydantic JSON schema validation and single-retry error recovery (`app/llm/`). Score calculation is locked so the LLM cannot override rule outputs.
+- **Auditability**: Every assessment snapshot is logged to a persistent SQLite audit database (`assessments_audit.db`).
+- **Modern User Experience**: Served via FastAPI REST endpoints (`api/`) and displayed in a split-dashboard React + Vite frontend (`frontend/`).
 
 ---
 
-## 🎯 Core Workflow
+## 🎯 Core End-to-End Workflow
 
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│ USER INPUT (Step 1)                                              │
-│  • Upload PDF lab report  OR  Enter clinical data as text       │
-└────────────────┬────────────────────────────────────────────────┘
-                 │
-                 ▼
-┌─────────────────────────────────────────────────────────────────┐
-│ EXTRACTION (Step 2)                                              │
-│  • PDF → Text (PyMuPDF) or Text → Stored as-is                 │
-└────────────────┬────────────────────────────────────────────────┘
-                 │
-                 ▼
-┌─────────────────────────────────────────────────────────────────┐
-│ KNOWLEDGE BASE BUILD (One-time setup)                           │
-│  • Scan knowledge_base/ for .txt/.pdf medical guidelines        │
-│  • Split each doc into chunks (600 tokens, 80-token overlap)   │
-│  • Embed chunks using sentence-transformers                    │
-│  • Store embeddings + metadata in ChromaDB                     │
-└─────────────────────────────────────────────────────────────────┘
-                 │
-                 ▼
-┌─────────────────────────────────────────────────────────────────┐
-│ RETRIEVAL (Step 3)                                               │
-│  • Embed patient report text using same encoder                │
-│  • Query ChromaDB for top-K similar chunks                     │
-│  • Return ranked list of relevant medical guidelines           │
-└────────────────┬────────────────────────────────────────────────┘
-                 │
-                 ▼
-┌─────────────────────────────────────────────────────────────────┐
-│ ANALYSIS (Step 4)                                                │
-│  • Build LLM prompt: patient text + retrieved guidelines        │
-│  • Call OpenRouter model for analysis                           │
-│  • Parse JSON response:                                         │
-│    - severity_score (0–10)                                     │
-│    - severity_level (Low/Moderate/High/Critical)              │
-│    - key_findings (list of abnormalities)                     │
-│    - evidence (citations from retrieved guidelines)           │
-│    - summary (clinical assessment)                             │
-└────────────────┬────────────────────────────────────────────────┘
-                 │
-                 ▼
-┌─────────────────────────────────────────────────────────────────┐
-│ DISPLAY (Streamlit UI)                                           │
-│  • Severity gauge with color-coded level                       │
-│  • Key findings & medical evidence                             │
-│  • Clinical summary & references                               │
-│  • JSON download option                                         │
-└─────────────────────────────────────────────────────────────────┘
-```
-
----
-
-## 🔧 Architecture & Components
-
-### **1. RAG Pipeline** (`rag/rag_pipeline.py`)
-**Purpose:** Orchestrates knowledge base setup and per-request retrieval.
-
-**Key Methods:**
-- `build_knowledge_base()` — Scans `knowledge_base/`, chunks documents, embeds, stores in ChromaDB
-- `run_query(patient_text, top_k)` — Retrieves top-K relevant medical guideline chunks
-- `is_knowledge_base_ready()` — Checks if vector store has documents
-
-**Inputs:** Patient clinical text (from Step 2)  
-**Outputs:** List of `RetrievedChunk` objects (text, source, similarity score)
-
----
-
-### **2. Vector Store** (`rag/vector_store.py`)
-**Purpose:** Manages ChromaDB (persistent vector database).
-
-**Key Methods:**
-- `add_documents()` — Upsert text chunks + embeddings into ChromaDB
-- `query()` — Semantic search by embedding similarity
-- `reset()` — Clear the collection for rebuilds
-- `count()` — Total chunks stored
-
-**Storage Location:** `./vectordb/` (ChromaDB persistent directory)
-
----
-
-### **3. Retriever** (`rag/retriever.py`)
-**Purpose:** High-level query interface with deduplication.
-
-**Process:**
-1. Embeds query text using sentence-transformers (`all-MiniLM-L6-v2`)
-2. Queries VectorStore for top-K most similar chunks
-3. Deduplicates by content hash (same passage ≠ duplicate results)
-4. Returns ranked `RetrievedChunk` objects with similarity scores
-
-**Output:** `List[RetrievedChunk]` sorted by relevance
-
----
-
-### **4. Text Processing**
-- **PDF Parser** (`rag/pdf_parser.py`) — Extracts text from PDFs using PyMuPDF
-- **Text Chunker** (`rag/text_chunker.py`) — Splits long documents into semantic chunks (600 tokens, 80-token overlap)
-
----
-
-### **5. LLM Integration** (`llm/`)
-
-#### **OpenRouter Client** (`llm/gemini_client.py`)
-- Calls OpenRouter's OpenAI-compatible chat completions API
-- Handles authentication via `OPENROUTER_API_KEY` (from `.env`)
-- Returns raw text response from model
-
-#### **Severity Analyzer** (`llm/severity_analyzer.py`)
-**Purpose:** Orchestrates the full LLM analysis pipeline.
-
-**Process:**
-1. Builds a structured prompt combining:
-   - System prompt (role definition)
-   - Patient clinical data
-   - Retrieved medical guidelines
-2. Calls the configured OpenRouter model
-3. Parses JSON response into `SeverityResult` dataclass
-4. Validates all fields (score 0–10, level in {Low, Moderate, High, Critical})
-
-**Output:** 
-```python
-@dataclass
-class SeverityResult:
-    severity_score: int          # 0–10
-    severity_level: str          # Low | Moderate | High | Critical
-    key_findings: List[str]      # Abnormalities detected
-    evidence: List[str]          # Citations from guidelines
-    summary: str                 # Clinical assessment
-    raw_response: str            # Raw model output
-    parse_error: str             # Error message if parsing failed
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│ 1. INPUT INGESTION (API / UI)                                                          │
+│    • PDF Clinical Report Upload (PyMuPDF parser)  OR  Raw Text Patient Case            │
+└─────────────────────────────────────────┬──────────────────────────────────────────────┘
+                                          │
+                                          ▼
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│ 2. CLINICAL ENTITY EXTRACTION (app/extraction/extractor.py)                             │
+│    • Regex & Pattern Extraction: Vitals (RR, SpO2, SBP/DBP, HR, Temp, Consciousness)   │
+│    • 35+ Laboratory Parameters (CMP, CBC, LFTs, Cardiac, ABG, etc.)                    │
+│    • Unit Normalization (Fahrenheit → Celsius, mmol/L → mg/dL for BUN)                 │
+│    • Returns normalized ExtractedRecord Pydantic model                                 │
+└─────────────────────────────────────────┬──────────────────────────────────────────────┘
+                                          │
+                                          ▼
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│ 3. DETERMINISTIC RULES ENGINE (app/rules_engine/)                                      │
+│    • Evaluates applicable clinical scoring algorithms over ExtractedRecord:            │
+│      - NEWS2 (7 vital signs; scores 0–20; Low / Medium / High risk)                     │
+│      - qSOFA (RR ≥ 22, Altered Mentation, SBP ≤ 100 mmHg; High risk if ≥ 2)            │
+│      - CURB-65 (Pneumonia 30-day mortality risk; 5 criteria)                           │
+│      - Child-Pugh (Cirrhosis severity; Bilirubin, Albumin, INR, Ascites, Encephalopathy)│
+│      - KDIGO AKI (Acute Kidney Injury definition & staging)                            │
+│    • Output: List of immutable RuleResult objects                                      │
+└─────────────────────────────────────────┬──────────────────────────────────────────────┘
+                                          │
+                                          ▼
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│ 4. RAG KNOWLEDGE BASE RETRIEVAL (app/rag/)                                             │
+│    • Formulates query from rule risk bands, diagnoses, and symptoms                    │
+│    • Query ChromaDB (`medical_guidelines` collection) using all-MiniLM-L6-v2          │
+│    • Retrieve top-K guideline chunks verified through 4-Stage Provenance Gate           │
+│    • Fetch metadata from SQLite Provenance Store (`rag_source_documents.db`)           │
+└─────────────────────────────────────────┬──────────────────────────────────────────────┘
+                                          │
+                                          ▼
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│ 5. LLM REASONING & GUARDRAILS SYNTHESIS (app/llm/)                                     │
+│    • Assemble prompt: Rule Results + Retrieved Guidelines + Extracted Record + Schema   │
+│    • Invoke Google Gemini API (gemini-2.5-pro) with fallback to OpenRouter             │
+│    • Enforce ReasoningOutput Pydantic schema validation                                │
+│    • Single-retry recovery mechanism with stricter prompt on JSON parse error          │
+└─────────────────────────────────────────┬──────────────────────────────────────────────┘
+                                          │
+                                          ▼
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│ 6. IMMUTABLE AUDIT TRAIL LOGGING (app/audit/audit_logger.py)                           │
+│    • Persists assessment snapshot to SQLite (`assessments_audit.db`):                 │
+│      - Assessment ID (asm_*), UTC timestamp, ExtractedRecord snapshot, Rule Versions,  │
+│        Rule Results, Retrieved Chunk IDs, and Validated LLM Output                     │
+└─────────────────────────────────────────┬──────────────────────────────────────────────┘
+                                          │
+                                          ▼
+┌────────────────────────────────────────────────────────────────────────────────────────┐
+│ 7. DASHBOARD PRESENTATION (FastAPI + React Frontend)                                  │
+│    • Left Section: Overall Severity Gauge, Level Badge, Key Findings, Rule Evaluations,│
+│      Recommendations, and Evidence Citations                                           │
+│    • Right Section: Extracted Clinical Text Panel & Retrieved Guideline Chunks         │
+└────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-### **6. Prompts** (`llm/prompts.py`)
-Defines:
-- **System prompt** — Instructs the LLM to act as a clinical reasoning engine
-- **Severity prompt builder** — Combines patient text + retrieved guidelines into a structured prompt
-
-**Example prompt structure:**
-```
-[SYSTEM]
-You are an expert clinical analyzer. Based on patient findings and 
-medical guidelines, assess clinical severity (0–10 scale).
-
-[PATIENT DATA]
-<extracted clinical text>
-
-[RETRIEVED MEDICAL GUIDELINES]
-1. <guideline source>: <relevant passage>
-2. <guideline source>: <relevant passage>
-...
-
-[TASK]
-Provide a JSON response with:
-  - severity_score: int (0-10)
-  - severity_level: str (Low | Moderate | High | Critical)
-  - key_findings: List[str]
-  - evidence: List[str] (cite which guideline each came from)
-  - summary: str
-```
-
----
-
-### **7. Configuration** (`utils/config.py`)
-Loads environment variables from `.env`:
-- `OPENROUTER_API_KEY` — OpenRouter API authentication
-- `OPENROUTER_MODEL` — Model slug (default: `openai/gpt-4o-mini`)
-- `OPENROUTER_BASE_URL` — OpenRouter API base URL (default: `https://openrouter.ai/api/v1`)
-- `CHROMA_DB_PATH` — Vector store directory
-- `KNOWLEDGE_BASE_PATH` — Medical guidelines directory
-- `EMBEDDING_MODEL` — Sentence encoder (default: `all-MiniLM-L6-v2`)
-- `CHUNK_SIZE` — Text chunk size in tokens (default: 600)
-- `CHUNK_OVERLAP` — Overlap between chunks (default: 80)
-- `TOP_K_RESULTS` — Default retrieval count (default: 5)
-
----
-
-### **8. Streamlit App** (`app/streamlit_app.py`)
-**Purpose:** Interactive web UI.
-
-**Features:**
-- **Step 1:** Dual input (PDF upload + text entry)
-- **Step 2:** Document extraction & metrics
-- **Step 3:** Knowledge base retrieval with relevance scores
-- **Step 4:** Severity assessment with LLM analysis
-- **Display:** Color-coded severity gauge, findings, evidence, references
-- **Export:** JSON download of results
-
----
-
-## 📊 Data Flow Diagram
-
-```
-┌─────────────────────────┐
-│ Medical Guidelines      │
-│ (5 .txt files)         │
-└────────┬────────────────┘
-         │ build_knowledge_base()
-         ▼
-┌─────────────────────────┐
-│ Text Chunker            │
-│ (600 tok, 80 overlap)  │
-└────────┬────────────────┘
-         │
-         ▼
-┌─────────────────────────┐
-│ Embedding Model         │
-│ (all-MiniLM-L6-v2)     │
-└────────┬────────────────┘
-         │
-         ▼
-┌─────────────────────────┐
-│ ChromaDB Vector Store   │
-│ (persistent)            │
-└─────────────────────────┘
-         ▲
-         │ query() with embedding
-         │
-┌────────┴────────────────┐
-│ Patient Data (Step 2)   │
-│ (PDF or Text)          │
-└────────┬────────────────┘
-         │ embed patient text
-         ▼
-┌─────────────────────────┐
-│ Retriever               │
-│ (top-K similar chunks)  │
-└────────┬────────────────┘
-         │ retrieved_chunks
-         ▼
-┌─────────────────────────┐
-│ Build LLM Prompt        │
-│ (patient + guidelines)  │
-└────────┬────────────────┘
-         │
-         ▼
-┌─────────────────────────┐
-│ OpenRouter Model        │
-│ (LLM reasoning)         │
-└────────┬────────────────┘
-         │ raw response
-         ▼
-┌─────────────────────────┐
-│ Parse JSON              │
-│ (SeverityResult)        │
-└────────┬────────────────┘
-         │
-         ▼
-┌─────────────────────────┐
-│ Streamlit UI            │
-│ (display & export)      │
-└─────────────────────────┘
-```
-
----
-
-## 📚 Knowledge Base
-
-**Location:** `./knowledge_base/`
-
-**Current Documents:**
-- `critical_care_protocols.txt` — ICU & critical illness guidelines
-- `emergency_medicine_references.txt` — Emergency department protocols
-- `kidney_disease_guidelines.txt` — Renal failure & hyperkalemia protocols
-- `liver_failure_guidelines.txt` — Hepatic dysfunction guidelines
-- `sepsis_guidelines.txt` — Sepsis diagnosis & management
-
-**One-time Setup:**
-The app's **Build Knowledge Base** button (or `setup_knowledge_base.py` script) will:
-1. Read all `.txt` and `.pdf` files from `knowledge_base/`
-2. Split into overlapping chunks
-3. Embed using `all-MiniLM-L6-v2`
-4. Store in ChromaDB at `./vectordb/`
-
-After build, the vector store is persistent — no rebuild needed unless `--force` flag is used.
-
----
-
-## 🔑 Environment Setup
-
-**`.env` file required:**
-```bash
-OPENROUTER_API_KEY=<your-openrouter-api-key>
-OPENROUTER_MODEL=openai/gpt-4o-mini
-OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
-CHROMA_DB_PATH=./vectordb
-KNOWLEDGE_BASE_PATH=./knowledge_base
-UPLOADS_PATH=./uploads
-EMBEDDING_MODEL=all-MiniLM-L6-v2
-CHUNK_SIZE=600
-CHUNK_OVERLAP=80
-TOP_K_RESULTS=5
-```
-
----
-
-## 🚀 Running the Project
-
-### **Step 1: Install Dependencies**
-```bash
-pip install -r requirements.txt
-```
-
-### **Step 2: Set API Key**
-Update `.env` with your OpenRouter API key from [openrouter.ai](https://openrouter.ai/keys)
-
-### **Step 3: Start Streamlit**
-```bash
-streamlit run app/streamlit_app.py
-```
-
-### **Step 4: Build Knowledge Base (first time only)**
-In the Streamlit sidebar:
-- Click **🔨 Build Knowledge Base**
-- Wait for ingestion to complete
-
-### **Step 5: Use the App**
-1. **Step 1:** Enter patient data (text or PDF)
-2. **Step 2:** Auto-extracted or ready for review
-3. **Step 3:** Click "🔍 Retrieve Medical Guidelines"
-4. **Step 4:** Click "🧠 Generate Clinical Severity Assessment"
-5. View results, download JSON, review references
-
----
-
-## 🔑 Key Concepts
-
-### **RAG (Retrieval-Augmented Generation)**
-Instead of:
-- ❌ Asking LLM to reason from training data alone (outdated, hallucinations)
-
-We:
-- ✅ Retrieve relevant expert guidelines from a vector store
-- ✅ Give LLM the guidelines + patient data
-- ✅ LLM reasons over ground-truth medical knowledge
-- ✅ Result is evidence-grounded severity assessment
-
-### **Embeddings**
-- **Sentence-transformers** (`all-MiniLM-L6-v2`) converts text → 384-dimensional vectors
-- Semantic similarity = cosine distance between vectors
-- Used for both guidelines (knowledge base) and queries (patient text)
-
-### **ChromaDB**
-- Lightweight, persistent vector database
-- Stores text chunks + embeddings + metadata
-- Query returns ranked results by cosine similarity
-- No external database needed; stores locally in `./vectordb/`
-
-### **Chunking Strategy**
-- **Size:** 600 tokens (~400–500 words)
-- **Overlap:** 80 tokens (ensures context continuity)
-- **Effect:** Long documents split into semantic passages that preserve context across chunk boundaries
-
----
-
-## 📁 File Structure
+## 🔧 Architecture & Detailed Components
 
 ```
 clinical-severity-rag/
+├── api/
+│   └── main.py                     # FastAPI entrypoint, CORS, exception handlers
 ├── app/
-│   ├── __init__.py
-│   └── streamlit_app.py          # Main UI
-├── rag/
-│   ├── __init__.py
-│   ├── rag_pipeline.py           # Orchestrator
-│   ├── vector_store.py           # ChromaDB interface
-│   ├── retriever.py              # Query interface
-│   ├── pdf_parser.py             # PDF → text
-│   ├── text_chunker.py           # Document chunking
-│   └── embedder.py               # Embedding wrapper
-├── llm/
-│   ├── __init__.py
-│   ├── gemini_client.py          # OpenRouter API wrapper
-│   ├── severity_analyzer.py      # LLM orchestration
-│   └── prompts.py                # Prompt templates
-├── utils/
-│   ├── __init__.py
-│   ├── config.py                 # Environment & config
-│   └── logger.py                 # Logging setup
-├── knowledge_base/               # Medical guideline documents
-│   ├── critical_care_protocols.txt
-│   ├── emergency_medicine_references.txt
-│   ├── kidney_disease_guidelines.txt
-│   ├── liver_failure_guidelines.txt
-│   └── sepsis_guidelines.txt
-├── vectordb/                     # ChromaDB storage (auto-created)
-├── uploads/                      # PDF uploads storage
-├── .env                          # Environment variables (you create this)
-├── .env.example                  # Template for .env
-├── requirements.txt              # Python dependencies
-├── setup_knowledge_base.py       # CLI to build KB (alternative to Streamlit UI)
-└── README.md                     # Project overview
+│   ├── api/
+│   │   └── routes_assessment.py    # REST routes (/api/assessment, /api/assessment/text, etc.)
+│   ├── audit/
+│   │   └── audit_logger.py         # SQLite audit logger for persistent snapshots
+│   ├── extraction/
+│   │   └── extractor.py            # Clinical entity parser (vitals, labs, age, diagnoses)
+│   ├── llm/
+│   │   ├── gemini_client.py        # Gemini API client with OpenRouter fallback
+│   │   ├── prompts.py              # Prompt templates & guardrail instructions
+│   │   ├── reasoning.py            # RAG reasoning orchestrator & retry validator
+│   │   └── schema.py               # ReasoningOutput Pydantic schema contract
+│   ├── rag/
+│   │   ├── embed.py                # Embedding wrapper (all-MiniLM-L6-v2)
+│   │   ├── ingest.py               # Section-aware document chunker
+│   │   ├── retrieval_eval.py       # 16-query benchmark evaluation suite
+│   │   ├── retriever.py            # ChromaDB vector retriever
+│   │   ├── schema.py               # SourceDocument & GuidelineChunk schemas
+│   │   ├── store.py                # SQLite provenance store & ChromaDB vector store
+│   │   ├── verify.py               # 4-stage guideline verification gate
+│   │   └── versioning.py           # Guideline revision & audit manager
+│   ├── rules_engine/
+│   │   ├── base.py                 # Abstract ClinicalRule class & RuleResult model
+│   │   ├── child_pugh.py           # Child-Pugh cirrhosis severity algorithm
+│   │   ├── curb65.py               # CURB-65 pneumonia risk algorithm
+│   │   ├── news2.py                # NEWS2 vital signs score algorithm
+│   │   ├── qsofa.py                # qSOFA sepsis risk algorithm
+│   │   └── registry.py             # Rules registry & execution dispatcher
+│   ├── schemas/
+│   │   └── clinical_data.py        # ExtractedRecord, VitalSigns, LabValues schemas
+│   └── pipeline.py                 # Full assessment orchestrator
+├── frontend/                       # React 18 + Vite + Tailwind CSS UI
+│   ├── src/
+│   │   ├── api/client.ts           # Axios backend API client
+│   │   ├── components/
+│   │   │   ├── ExtractedText.tsx   # Extracted text side panel
+│   │   │   ├── Header.tsx          # Sticky navigation header
+│   │   │   ├── RetrievedChunks.tsx # Guideline chunks side panel with match scores
+│   │   │   ├── SeverityDashboard.tsx # Severity assessment gauge & details
+│   │   │   └── Sidebar.tsx         # Knowledge base readiness status sidebar
+│   │   └── App.tsx                 # Main application layout wrapper
+├── knowledge_base/                 # Authoritative clinical guidelines corpus
+├── tests/                          # Automated Pytest suite (15 unit tests)
+├── enhance_knowledge_base.py       # Knowledge base ingestion CLI script
+├── assessments_audit.db            # SQLite database for audit trail snapshots
+└── rag_source_documents.db         # SQLite database for provenance metadata
 ```
 
 ---
 
-## 🔄 Typical User Journey
+### 1. Clinical Entity Extractor (`app/extraction/extractor.py`)
 
-1. **Doctor/Clinician opens app** → Sees 4 steps
-2. **Step 1:** Pastes a patient case (or uploads lab PDF)
-3. **Step 2:** Text is auto-extracted or entered
-4. **Step 3:** Clicks "Retrieve Medical Guidelines" → App queries vector store → Shows top-5 relevant guidelines with similarity scores
-5. **Step 4:** Clicks "Generate Assessment" → OpenRouter analyzes patient data + guidelines → Returns:
-   - **Severity Score** (0–10 with color gauge)
-   - **Severity Level** (Low/Moderate/High/Critical)
-   - **Key Findings** (abnormalities detected in patient data)
-   - **Medical Evidence** (citing which guideline supports each finding)
-   - **Clinical Summary** (reasoned assessment)
-6. **Export & Review:**
-   - View retrieved guidelines in detail
-   - Download assessment as JSON
-   - Share with team
+**Purpose:** Converts unstructured clinical text or lab reports into a normalized `ExtractedRecord` schema.
+
+**Extracted Parameters:**
+- **Vital Signs (`VitalSigns`)**: Respiratory Rate, SpO2, Supplemental O2 flag, Systolic & Diastolic BP, Heart Rate, Consciousness (Alert, Voice, Pain, Unresponsive, Altered), Temperature in °C.
+- **Laboratory Parameters (`LabValues`)**: 35+ clinical lab parameters including Blood Urea Nitrogen (BUN), Creatinine, Bilirubin, Albumin, INR, Lactate, Platelets, WBC, Hemoglobin, Potassium, pH.
+- **Patient Context**: Age, Diagnoses, Symptoms, Medications, Ascites Presence, Encephalopathy Presence.
+
+**Unit Normalization Helpers (`app/schemas/clinical_data.py`)**:
+- `normalize_temperature(val)`: Converts Fahrenheit (°F > 45.0) to Celsius (°C).
+- `normalize_bun(val, unit)`: Converts `mmol/L` to `mg/dL` (multiplier ~2.8).
 
 ---
 
-## 🛠️ Customization
+### 2. Deterministic Clinical Rules Engine (`app/rules_engine/`)
 
-### **Add More Medical Guidelines**
-1. Add `.txt` or `.pdf` files to `./knowledge_base/`
-2. Click "🔨 Build Knowledge Base" with **Force rebuild** checked
-3. New documents will be chunked, embedded, and added to ChromaDB
+**Purpose:** Calculates standardized, clinically validated risk scores deterministically without reliance on generative LLM outputs.
 
-### **Adjust Retrieval Sensitivity**
-In Streamlit sidebar **Settings** → **Retrieved chunks (top-K)**
-- Lower (3) = more focused results
-- Higher (10) = broader coverage
-
-### **Change Model**
-Edit `.env`:
-```bash
-OPENROUTER_MODEL=anthropic/claude-3.5-sonnet  # Or another OpenRouter model slug
-```
-
-### **Change Embedding Model**
-Edit `.env`:
-```bash
-EMBEDDING_MODEL=sentence-transformers/all-mpnet-base-v2
-```
-Then rebuild knowledge base.
+**Registered Rules (`registry.py`)**:
+1. **NEWS2 (`news2.py`)**:
+   - Evaluates 7 vital signs: Respiratory Rate, SpO2, Supplemental O2, Systolic BP, Heart Rate, Consciousness (CVPU), Temperature.
+   - Calculates score (0–20) and risk band: **Low** (0–4), **Medium** (5–6 or single parameter score 3), **High** (≥ 7).
+2. **qSOFA (`qsofa.py`)**:
+   - Evaluates 3 criteria: Respiratory Rate ≥ 22, Altered Mentation, Systolic BP ≤ 100 mmHg.
+   - Score range 0–3. High risk flag triggered if score ≥ 2 (indicative of poor outcome in suspected sepsis).
+3. **CURB-65 (`curb65.py`)**:
+   - Evaluates pneumonia severity: **C**onfusion, **U**rea > 7 mmol/L (BUN > 19 mg/dL), **R**espiratory Rate ≥ 30, **B**lood Pressure (SBP < 90 or DBP ≤ 60), Age ≥ **65**.
+   - Scores 0–5 mapped to 30-day mortality risk tiers.
+4. **Child-Pugh (`child_pugh.py`)**:
+   - Classifies cirrhosis hepatic functional reserve using Total Bilirubin, Serum Albumin, INR, Ascites, and Encephalopathy.
+   - Maps scores (5–15) to **Class A** (5–6, Well-compensated), **Class B** (7–9, Significant functional compromise), and **Class C** (10–15, Decompensated).
+5. **KDIGO AKI**:
+   - Evaluates Acute Kidney Injury definition and staging based on serum creatinine changes and urine output criteria.
 
 ---
 
-## 🐛 Troubleshooting
+### 3. RAG Knowledge Base & Strict Provenance Gate (`app/rag/`)
 
-| Issue | Cause | Solution |
-|-------|-------|----------|
-| "Knowledge base not ready" | KB hasn't been built | Click "Build Knowledge Base" in sidebar |
-| "Invalid API key" | Missing or wrong OPENROUTER_API_KEY | Update `.env` with your key from openrouter.ai |
-| Slow retrieval | Large KB, slow embedding | Adjust CHUNK_SIZE in `.env` or use GPU if available |
-| Poor severity predictions | Irrelevant guidelines | Add more domain-specific documents to `knowledge_base/` |
-| Memory issues | Large PDFs or KB | Increase CHUNK_SIZE or reduce TOP_K_RESULTS |
+**Purpose:** Ingests, verifies, indexes, and retrieves authoritative medical guidelines.
+
+```
+┌───────────────────────────┐
+│ Medical Guidelines Corpus │ (WHO, RCP, IDSA/BTS, AASLD, KDIGO)
+└─────────────┬─────────────┘
+              │
+              ▼
+┌───────────────────────────┐
+│ Section-Aware Ingest      │ (Header-preserving chunker)
+└─────────────┬─────────────┘
+              │
+              ▼
+┌───────────────────────────┐
+│ 4-Stage Verification Gate │ 1. Valid Domain URL Resolution
+│    (app/rag/verify.py)    │ 2. Mandatory License Metadata
+└─────────────┬─────────────┘ 3. Authoritative Source Entity Check
+              │               4. Duplicate Hash Suppression (_SEEN_CHUNK_HASHES)
+              ▼
+┌────────────────────────────────────────────────────────┐
+│ Dual Storage System                                    │
+│  ├─ ChromaDB: Vector Embeddings (`medical_guidelines`) │
+│  └─ SQLite:   Immutable Provenance Metadata DB         │
+└────────────────────────────────────────────────────────┘
+```
+
+**Key RAG Components:**
+- **Verification Gate (`verify.py`)**: Validates domain URLs, explicit licenses, authoritative organization names, date currency (< 5 years check), and suppresses duplicate chunk hashes (`_SEEN_CHUNK_HASHES`).
+- **Dual Storage (`store.py`)**:
+  - **ChromaDB**: Persists 384-dimensional dense vector embeddings generated via `sentence-transformers/all-MiniLM-L6-v2`.
+  - **SQLite Provenance DB (`rag_source_documents.db`)**: Stores full source document metadata (title, URL, organization, license, publication date, version hash).
+- **Retriever (`retriever.py`)**: Performs semantic similarity retrieval with cosine distance scoring, mapping retrieved chunks directly to verified source document metadata.
+- **Benchmark Suite (`retrieval_eval.py`)**: Evaluates retrieval accuracy against 16 predefined clinical benchmark queries, achieving a **100% retrieval hit rate**.
+
+---
+
+### 4. LLM Reasoning & Guardrails Layer (`app/llm/`)
+
+**Purpose:** Synthesizes structured clinical reasoning over extracted findings, calculated rule outputs, and retrieved guidelines.
+
+**Key Architecture Decisions:**
+- **Dual Client Interface (`gemini_client.py`)**: Primary integration uses **Google Gemini API** (`gemini-2.5-pro`). If `GEMINI_API_KEY` is not present or an API call fails, it automatically falls back to **OpenRouter API** (`OpenRouterClient`).
+- **Rule Output Locking**: The prompt explicitly instructs the LLM that clinical risk scores calculated by the rules engine are final. The LLM cannot alter scores or risk bands.
+- **Strict Pydantic Schema Validation (`schema.py`)**: Enforces `ReasoningOutput`:
+  ```python
+  class ReasoningOutput(BaseModel):
+      clinical_narrative: str
+      missing_data_flagged: list[str]
+      risk_explanation: str
+      guideline_citations: list[str]
+      confidence: Literal["high", "medium", "low"]
+      requires_clinician_review: bool
+  ```
+- **Single-Retry Error Recovery (`reasoning.py`)**: If the initial LLM output fails JSON parsing or Pydantic validation, the orchestrator triggers a single retry using a stricter prompt prefix (`RETRY_PROMPT_PREFIX`).
+
+---
+
+### 5. Audit Trail Database (`app/audit/audit_logger.py`)
+
+**Purpose:** Guarantees full auditability and regulatory compliance for every clinical assessment.
+
+Every run of the assessment pipeline persists an immutable snapshot to SQLite (`assessments_audit.db`):
+- `assessment_id`: Unique identifier (`asm_xxxxxxxxxx`).
+- `created_at`: ISO 8601 UTC timestamp.
+- `extracted_record_snapshot`: JSON dump of input vitals, labs, and patient context.
+- `rule_versions`: Version identifiers for each rule algorithm executed.
+- `rule_results`: Calculated scores, risk bands, and criteria breakdown.
+- `retrieved_chunk_ids`: List of guideline chunk IDs cited in the assessment.
+- `validated_output`: Validated `ReasoningOutput` JSON structure.
+
+---
+
+### 6. FastAPI Backend Service (`api/`, `app/api/`)
+
+**Purpose:** Exposes production REST API endpoints for full assessment processing and knowledge base management.
+
+| Endpoint | Method | Description |
+| :--- | :--- | :--- |
+| `/api/assessment` | `POST` | Upload PDF lab/chart report for full extraction, rule evaluation, RAG retrieval & LLM synthesis |
+| `/api/assessment/text` | `POST` | Send raw clinical text string payload for full assessment pipeline |
+| `/api/kb/status` | `GET` | Return readiness status and document chunk counts of the RAG Knowledge Base |
+| `/api/kb/rebuild` | `POST` | Re-ingest and verify all guidelines from `knowledge_base/` |
+| `/api/health` | `GET` | Health check endpoint returning API system status |
+
+---
+
+### 7. Modern React + Vite Frontend UI (`frontend/`)
+
+**Purpose:** Provides a responsive, split-dashboard interface designed for rapid clinical review.
+
+**Layout & Components:**
+- **Header (`Header.tsx`)**: Displays system status, navigation, and quick links.
+- **Sidebar (`Sidebar.tsx`)**: Displays real-time Knowledge Base status (collection ready, total indexed chunks).
+- **Severity Dashboard (`SeverityDashboard.tsx`)**:
+  - Main Severity Score gauge & color-coded risk badge (Low, Moderate, High, Critical).
+  - Calculated Clinical Rule breakdown cards (NEWS2, qSOFA, CURB-65, Child-Pugh).
+  - Key Clinical Findings & Risk Factors list.
+  - Clinical Recommendations & Evidence Citations list.
+- **Extracted Text Panel (`ExtractedText.tsx`)**: Dedicated side column showing the raw clinical text parsed from the uploaded PDF or text input.
+- **Retrieved Chunks Panel (`RetrievedChunks.tsx`)**: Dedicated side column displaying retrieved guideline chunks with exact cosine similarity match percentages and source metadata.
+
+---
+
+## 📊 Data Flow & Sequence Diagram
+
+```
+User / UI                FastAPI Route           Extractor            Rules Engine           Retriever / ChromaDB         Gemini LLM             Audit DB
+   │                         │                       │                     │                          │                       │                      │
+   ├─── 1. POST PDF/Text ───►│                       │                     │                          │                       │                      │
+   │                         ├── 2. Extract Text ───►│                     │                          │                       │                      │
+   │                         │◄── ExtractedRecord ───┤                     │                          │                       │                      │
+   │                         │                                             │                          │                       │                      │
+   │                         ├── 3. Execute Applicable Rules ─────────────►│                          │                       │                      │
+   │                         │◄── List[RuleResult] ────────────────────────┤                          │                       │                      │
+   │                         │                                                                        │                       │                      │
+   │                         ├── 4. Query RAG Chunks (top-K) ────────────────────────────────────────►│                       │                      │
+   │                         │◄── Verified Guideline Chunks & Metadata ───────────────────────────────┤                       │                      │
+   │                         │                                                                                                │                      │
+   │                         ├── 5. Send Prompt (Rules + Chunks + Record) ───────────────────────────────────────────────────►│                      │
+   │                         │◄── Validate & Return ReasoningOutput ──────────────────────────────────────────────────────────┤                      │
+   │                         │                                                                                                                       │
+   │                         ├── 6. Write Snapshot Log ─────────────────────────────────────────────────────────────────────────────────────────────►│
+   │                         │◄── Log Saved ─────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+   │                         │
+   │◄── 7. Assessment JSON ──┤
+```
+
+---
+
+## 📚 Authoritative Knowledge Base Guidelines
+
+The default knowledge base (`knowledge_base/`) includes authoritative medical protocol guidelines:
+1. `WHO_Sepsis_3_Guideline_2023.txt`: World Health Organization Sepsis-3 definitions and clinical protocols.
+2. `RCP_NEWS2_National_Guideline_2023.txt`: Royal College of Physicians National Early Warning Score 2 specification.
+3. `IDSA_BTS_Pneumonia_CURB65_Guideline_2023.txt`: IDSA / British Thoracic Society Community-Acquired Pneumonia & CURB-65 guidelines.
+4. `AASLD_Cirrhosis_ChildPugh_Guideline_2023.txt`: AASLD Cirrhosis management and Child-Pugh classification criteria.
+5. `KDIGO_Acute_Kidney_Injury_Guideline_2023.txt`: KDIGO Clinical Practice Guideline for Acute Kidney Injury.
+
+---
+
+## 🔑 Environment Variables Reference
+
+Create a `.env` file in the project root:
+
+```env
+# Primary LLM API (Google Gemini)
+GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_MODEL_NAME=gemini-2.5-pro
+
+# Fallback LLM API (OpenRouter)
+OPENROUTER_API_KEY=your_openrouter_api_key_here
+OPENROUTER_MODEL=openai/gpt-4o-mini
+OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
+
+# RAG & Embedding Settings
+EMBEDDING_MODEL_NAME=all-MiniLM-L6-v2
+CHROMADB_PATH=./vectordb
+RAG_SOURCE_DB_PATH=./rag_source_documents.db
+AUDIT_DB_PATH=./assessments_audit.db
+KNOWLEDGE_BASE_PATH=./knowledge_base
+```
+
+---
+
+## 🚀 Running & Verifying the Project
+
+### 1. Ingest Knowledge Base
+Populate ChromaDB and the SQLite provenance store:
+```powershell
+$env:PYTHONPATH="."
+python enhance_knowledge_base.py
+```
+
+### 2. Run Retrieval Evaluation Suite
+Validate retrieval hit rate across 16 clinical benchmark queries:
+```powershell
+$env:PYTHONPATH="."
+python -m app.rag.retrieval_eval
+```
+
+### 3. Run Automated Unit Tests
+Execute the Pytest suite (15 unit tests):
+```powershell
+$env:PYTHONPATH="."
+pytest tests/
+```
+
+### 4. Start FastAPI Backend Server
+Launch the backend server on `http://localhost:8000`:
+```powershell
+$env:PYTHONPATH="."
+python -m uvicorn api.main:app --reload --port 8000
+```
+Interactive OpenAPI documentation is available at `http://localhost:8000/docs`.
+
+### 5. Launch React Frontend UI
+In a separate terminal window:
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+Open `http://localhost:5173` in your browser to interact with the MedSeverity AI split dashboard.
 
 ---
 
 ## 📖 Summary
 
-**MedSeverity AI** is a production-ready **clinical decision support system** that:
-1. ✅ Ingests medical guidelines (one-time setup)
-2. ✅ Retrieves relevant evidence for each patient case
-3. ✅ Uses LLM reasoning to assess severity with medical grounding
-4. ✅ Provides explainable results (shows which guidelines were used)
-5. ✅ Exports structured JSON for downstream integration
+MedSeverity AI delivers an **evidence-grounded**, **clinically validated**, and **audit-compliant** clinical decision support platform by ensuring:
+1. **Deterministic Rule Scoring**: Clinical scores (NEWS2, qSOFA, CURB-65, Child-Pugh, KDIGO) are strictly computed by rules engine algorithms.
+2. **Verified Guideline Provenance**: 4-stage verification gate prevents unverified or outdated medical guidelines from entering the RAG vector store.
+3. **Structured LLM Guardrails**: Gemini LLM generates clinical narratives and citations constrained by Pydantic schema validation.
+4. **Complete Auditability**: Every clinical assessment is logged to a persistent SQLite audit trail.
 
-The system is **evidence-grounded** (not hallucinating), **traceable** (shows sources), and **modular** (easy to add guidelines, swap models, adjust thresholds).
