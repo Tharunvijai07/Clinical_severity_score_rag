@@ -20,9 +20,14 @@ export default function RetrievedChunks({ chunks }: RetrievedChunksProps) {
       <div className="flex items-center justify-between pb-2 border-b border-slate-200">
         <div className="flex items-center gap-2">
           <BookOpen className="w-4 h-4 text-teal-600" />
-          <h2 className="text-sm font-bold text-slate-900">
-            Retrieved Medical Guidelines
-          </h2>
+          <div>
+            <h2 className="text-sm font-bold text-slate-900">
+              Retrieved Medical Guidelines
+            </h2>
+            <p className="text-[11px] font-medium text-slate-500">
+              Given to the AI as context for its explanation
+            </p>
+          </div>
         </div>
         <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200">
           {chunks.length} chunks matched

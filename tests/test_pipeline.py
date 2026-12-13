@@ -36,8 +36,12 @@ def test_extraction_and_rules_execution():
     assert curb_rule.risk_band == "high"
 
 
+@patch("app.pipeline.retrieve_relevant_guidance")
 @patch("app.pipeline.build_reasoning")
-def test_full_pipeline_run(mock_build_reasoning):
+def test_full_pipeline_run(mock_build_reasoning, mock_retrieve):
+    mock_retrieve.return_value = [
+        {"text": "CURB-65 >= 3 suggests severe pneumonia.", "metadata": {"source": "pneumonia.txt"}, "similarity": 0.82, "source": "pneumonia.txt"}
+    ]
     mock_reasoning = ReasoningOutput(
         clinical_narrative="Patient exhibits severe respiratory distress and hypotension requiring immediate medical attention.",
         missing_data_flagged=[],
@@ -62,3 +66,13 @@ def test_full_pipeline_run(mock_build_reasoning):
     assert len(assessment["rule_results"]) > 0
     assert assessment["reasoning"]["confidence"] == "high"
     assert assessment["reasoning"]["requires_clinician_review"] is True
+
+    # The UI reads these extra fields from the rules-engine response
+    assert assessment["retrieved_chunks"][0]["source"] == "pneumonia.txt"
+    assert assessment["extracted_record"]["age"] == 72
+    assert isinstance(assessment["rules_not_applicable"], list)
+    rule_names = {r["rule_name"] for r in assessment["rule_results"]}
+    assert rule_names.isdisjoint(assessment["rules_not_applicable"])
+
+    # The same chunks that are returned must be the ones passed to the LLM
+    assert mock_build_reasoning.call_args.kwargs["chunks"] == mock_retrieve.return_value
