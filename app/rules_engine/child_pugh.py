@@ -1,27 +1,25 @@
-# app/rules_engine/child_pugh.py
-from app.rules_engine.base import ClinicalRule, RuleResult
+from app.rules_engine.applicability import LIVER_TERMS, mentions_any
+from app.rules_engine.base import ClinicalRule, RuleResult, resolve_band
 from app.schemas.clinical_data import ExtractedRecord
 
 
 class ChildPugh(ClinicalRule):
     name = "Child-Pugh"
-    version = "1.0.0"
+    version = "1.1.0"
 
     def is_applicable(self, record: ExtractedRecord) -> bool:
-        # Applicable if liver labs (bilirubin/albumin/INR) are present or hepatic diagnoses are listed
-        has_labs = any(
-            x is not None
-            for x in (record.labs.bilirubin, record.labs.albumin, record.labs.inr)
-        )
-        has_liver_dx = any(
-            dx.lower() in ("cirrhosis", "liver failure", "hepatitis", "hepatic encephalopathy")
-            for dx in record.diagnoses
-        )
-        return has_labs or has_liver_dx or record.ascites_present is not None
+        # Child-Pugh grades chronic liver disease. Albumin or bilirubin alone are routine
+        # labs, so they do not make it applicable; a liver diagnosis, a documented liver
+        # complication, or a full bilirubin + albumin + INR panel does.
+        if mentions_any(record, LIVER_TERMS):
+            return True
+        if record.ascites_present or record.encephalopathy_present:
+            return True
+        l = record.labs
+        return all(x is not None for x in (l.bilirubin, l.albumin, l.inr))
 
     def compute(self, record: ExtractedRecord) -> RuleResult:
         l = record.labs
-        v = record.vitals
         missing = []
         score = 0
 
@@ -55,50 +53,57 @@ class ChildPugh(ClinicalRule):
         else:
             score += 1
 
-        # Ascites
-        if record.ascites_present is True:
-            score += 2
-        elif record.ascites_present is False:
+        # Ascites: none 1, mild 2, moderate-severe 3
+        if record.ascites_present is None:
+            missing.append("ascites")
+        elif not record.ascites_present:
             score += 1
-        else:
-            # Check symptoms
-            if any("ascites" in s.lower() for s in record.symptoms):
-                score += 2
-            else:
-                score += 1  # Default to none if not documented
-
-        # Encephalopathy
-        if record.encephalopathy_present is True:
-            score += 2
-        elif v.consciousness and v.consciousness.lower() in ("pain", "unresponsive"):
+        elif record.ascites_severity in ("moderate", "severe"):
             score += 3
-        elif v.consciousness and v.consciousness.lower() in ("voice", "altered"):
+        else:
+            score += 2  # present, mild or grade not documented
+
+        # Hepatic encephalopathy: none 1, grade 1-2: 2, grade 3-4: 3.
+        # Taken only from documented encephalopathy, never inferred from the general
+        # consciousness level (confusion from sepsis is not hepatic encephalopathy).
+        if record.encephalopathy_present is None:
+            missing.append("encephalopathy")
+        elif not record.encephalopathy_present:
+            score += 1
+        elif record.encephalopathy_grade is not None and record.encephalopathy_grade >= 3:
+            score += 3
+        else:
             score += 2
-        else:
-            score += 1  # Default to none/Alert
 
-        is_indeterminate = len(missing) >= 2
-
-        if score >= 10:
-            band = "high"  # Class C
-        elif score >= 7:
-            band = "medium"  # Class B
-        else:
-            band = "low"  # Class A
+        # Each missing criterion scores between 1 and 3 points.
+        final_score, band, score_range = resolve_band(
+            score, len(missing) * 1, len(missing) * 3, self._band
+        )
 
         return RuleResult(
             rule_name=self.name,
-            score=score if not is_indeterminate else None,
+            score=final_score,
             max_score=15,
-            risk_band=band if not is_indeterminate else "indeterminate",
+            risk_band=band,
             missing_inputs=missing,
             inputs_used={
                 "bilirubin": l.bilirubin,
                 "albumin": l.albumin,
                 "inr": l.inr,
                 "ascites_present": record.ascites_present,
+                "ascites_severity": record.ascites_severity,
                 "encephalopathy_present": record.encephalopathy_present,
+                "encephalopathy_grade": record.encephalopathy_grade,
             },
             applicable=True,
+            possible_score_range=score_range,
             version=self.version,
         )
+
+    @staticmethod
+    def _band(score: float) -> str:
+        if score >= 10:
+            return "high"  # Class C
+        if score >= 7:
+            return "medium"  # Class B
+        return "low"  # Class A

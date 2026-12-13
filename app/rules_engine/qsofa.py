@@ -1,15 +1,18 @@
-# app/rules_engine/qsofa.py
-from app.rules_engine.base import ClinicalRule, RuleResult
+from app.rules_engine.applicability import INFECTION_TERMS, mentions_any
+from app.rules_engine.base import ClinicalRule, RuleResult, resolve_band
 from app.schemas.clinical_data import ExtractedRecord
 
 
 class QSOFA(ClinicalRule):
     name = "qSOFA"
-    version = "1.0.0"
+    version = "1.1.0"
 
     def is_applicable(self, record: ExtractedRecord) -> bool:
-        # qSOFA is used for patients with suspected infection/sepsis
-        return True
+        # qSOFA is defined for patients with suspected infection (Sepsis-3).
+        if mentions_any(record, INFECTION_TERMS):
+            return True
+        temp = record.vitals.temperature
+        return temp is not None and (temp > 38.0 or temp < 36.0)
 
     def compute(self, record: ExtractedRecord) -> RuleResult:
         v = record.vitals
@@ -28,22 +31,24 @@ class QSOFA(ClinicalRule):
         elif v.systolic_bp <= 100:
             score += 1
 
-        # Consciousness != "Alert"
+        # Altered mentation
         if v.consciousness is None:
             missing.append("consciousness")
-        elif v.consciousness.lower() != "alert":
+        elif v.consciousness.strip().lower() != "alert":
             score += 1
 
-        is_indeterminate = len(missing) >= 2
-        risk = "high" if score >= 2 else "low"
+        final_score, band, score_range = resolve_band(
+            score, 0, len(missing), lambda s: "high" if s >= 2 else "low"
+        )
 
         return RuleResult(
             rule_name=self.name,
-            score=score if not is_indeterminate else None,
+            score=final_score,
             max_score=3,
-            risk_band=risk if not is_indeterminate else "indeterminate",
+            risk_band=band,
             missing_inputs=missing,
             inputs_used={"respiratory_rate": v.respiratory_rate, "systolic_bp": v.systolic_bp, "consciousness": v.consciousness},
             applicable=True,
+            possible_score_range=score_range,
             version=self.version,
         )

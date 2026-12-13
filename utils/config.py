@@ -37,13 +37,23 @@ def _path(key: str, default: str) -> Path:
 
 
 # ── API Keys ──────────────────────────────────────────────────────────────────
-OPENROUTER_API_KEY: str = _require("OPENROUTER_API_KEY")
+# Optional at import time so a Gemini-only setup can start; OpenRouterClient raises
+# a clear error when it is actually constructed without a key.
+OPENROUTER_API_KEY: str = os.getenv("OPENROUTER_API_KEY", "")
 
 # ── Model ─────────────────────────────────────────────────────────────────────
 OPENROUTER_BASE_URL: str = os.getenv(
     "OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1"
 )
 OPENROUTER_MODEL: str = os.getenv("OPENROUTER_MODEL", "openai/gpt-4o-mini")
+
+# ── API server ────────────────────────────────────────────────────────────────
+CORS_ORIGINS: list[str] = [
+    o.strip()
+    for o in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
+    if o.strip()
+]
+MAX_UPLOAD_BYTES: int = int(float(os.getenv("MAX_UPLOAD_MB", "20")) * 1024 * 1024)
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 CHROMA_DB_PATH: Path        = _path("CHROMA_DB_PATH",        "./vectordb")

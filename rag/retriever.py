@@ -26,6 +26,7 @@ class RetrievedChunk:
     text: str
     source: str
     distance: float  # cosine distance (lower = more similar)
+    chunk_id: str = ""  # ChromaDB document id
 
     @property
     def similarity(self) -> float:
@@ -105,11 +106,13 @@ class Retriever:
     def _parse_results(raw: dict) -> list[RetrievedChunk]:
         """Convert raw ChromaDB result dict → list of RetrievedChunk."""
         chunks: list[RetrievedChunk] = []
+        ids       = (raw.get("ids") or [[]])[0]
         docs      = raw.get("documents", [[]])[0]
         metadatas = raw.get("metadatas", [[]])[0]
         distances = raw.get("distances", [[]])[0]
 
-        for doc, meta, dist in zip(docs, metadatas, distances):
+        ids = list(ids) + [""] * (len(docs) - len(ids))
+        for chunk_id, doc, meta, dist in zip(ids, docs, metadatas, distances):
             if not doc or not doc.strip():
                 continue
             chunks.append(
@@ -117,6 +120,7 @@ class Retriever:
                     text=doc.strip(),
                     source=meta.get("source", "unknown") if meta else "unknown",
                     distance=float(dist),
+                    chunk_id=str(chunk_id or ""),
                 )
             )
         return chunks

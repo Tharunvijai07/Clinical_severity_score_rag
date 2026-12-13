@@ -1,51 +1,80 @@
-# app/rules_engine/news2.py
 from app.rules_engine.base import ClinicalRule, RuleResult
 from app.schemas.clinical_data import ExtractedRecord
 
 
 class NEWS2(ClinicalRule):
+    """
+    RCP National Early Warning Score 2 (SpO2 scale 1).
+
+    Bands: 0-4 low, a 3 in any single parameter "low-medium" (urgent ward review),
+    5-6 medium, >=7 high.
+    """
     name = "NEWS2"
-    version = "1.0.0"
+    version = "1.1.0"
+
+    # Highest points each parameter can contribute, used to bound missing inputs.
+    _MAX_POINTS = {
+        "respiratory_rate": 3,
+        "spo2": 3,
+        "on_supplemental_oxygen": 2,
+        "systolic_bp": 3,
+        "heart_rate": 3,
+        "consciousness": 3,
+        "temperature": 3,
+    }
 
     def is_applicable(self, record: ExtractedRecord) -> bool:
-        # Generally applicable to adult inpatients/triage
+        # NEWS2 is validated for adults (>= 16)
         if record.age is not None and record.age < 16:
             return False
         return True
 
     def compute(self, record: ExtractedRecord) -> RuleResult:
         v = record.vitals
-        missing = []
-        score = 0
+        missing: list[str] = []
+        points: dict[str, int] = {}
 
         def add(value, field_name, scorer):
-            nonlocal score
             if value is None:
                 missing.append(field_name)
                 return
-            score += scorer(value)
+            points[field_name] = scorer(value)
 
         add(v.respiratory_rate, "respiratory_rate", self._score_rr)
         add(v.spo2, "spo2", self._score_spo2)
+        add(v.on_supplemental_oxygen, "on_supplemental_oxygen", lambda on_o2: 2 if on_o2 else 0)
         add(v.systolic_bp, "systolic_bp", self._score_sbp)
         add(v.heart_rate, "heart_rate", self._score_hr)
         add(v.consciousness, "consciousness", self._score_consciousness)
         add(v.temperature, "temperature", self._score_temp)
 
-        if v.on_supplemental_oxygen:
-            score += 2
+        known = sum(points.values())
+        known_red = any(p == 3 for p in points.values())
+        low = known
+        high = known + sum(self._MAX_POINTS[m] for m in missing)
+        # A missing parameter that can score 3 could itself be a red score.
+        high_red = known_red or any(self._MAX_POINTS[m] == 3 for m in missing)
 
-        band = self._band(score)
-        is_indeterminate = len(missing) >= 3
+        band_low = self._band(low, known_red)
+        band_high = self._band(high, high_red)
+
+        flags = ["single_parameter_score_3"] if known_red else []
+        if band_low != band_high:
+            score, band = None, "indeterminate"
+        else:
+            band = band_low
+            score = low if not missing else None
 
         return RuleResult(
             rule_name=self.name,
-            score=score if not is_indeterminate else None,
+            score=score,
             max_score=20,
-            risk_band=band if not is_indeterminate else "indeterminate",
+            risk_band=band,
             missing_inputs=missing,
-            inputs_used=v.model_dump(),
+            inputs_used=v.model_dump(mode="json"),
             applicable=True,
+            possible_score_range=(low, high),
+            flags=flags,
             version=self.version,
         )
 
@@ -83,9 +112,7 @@ class NEWS2(ClinicalRule):
 
     @staticmethod
     def _score_consciousness(level: str) -> int:
-        if not level or level.lower() == "alert":
-            return 0
-        return 3
+        return 0 if level.strip().lower() == "alert" else 3
 
     @staticmethod
     def _score_temp(temp: float) -> int:
@@ -96,7 +123,8 @@ class NEWS2(ClinicalRule):
         return 2
 
     @staticmethod
-    def _band(score: int) -> str:
+    def _band(score: int, has_red_score: bool) -> str:
         if score >= 7: return "high"
         if score >= 5: return "medium"
+        if has_red_score: return "low-medium"
         return "low"

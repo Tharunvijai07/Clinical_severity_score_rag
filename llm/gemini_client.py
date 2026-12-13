@@ -24,6 +24,11 @@ class OpenRouterClient:
     """Thin wrapper around the OpenRouter chat completions API."""
 
     def __init__(self, model_name: str | None = None) -> None:
+        if not OPENROUTER_API_KEY:
+            raise EnvironmentError(
+                "OPENROUTER_API_KEY is not set. Add it to your .env file "
+                "(or set GEMINI_API_KEY to use the native Gemini client for assessments)."
+            )
         self._model_name = model_name or OPENROUTER_MODEL
         self._client = OpenAI(
             api_key=OPENROUTER_API_KEY,

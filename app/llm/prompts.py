@@ -15,7 +15,8 @@ PATIENT SUMMARY (de-identified):
 Instructions:
 - Explain the risk band in plain clinical language, referencing the specific values that drove it.
 - Explicitly list any missing data that limited scoring confidence.
-- Ground your explanation in the retrieved guideline excerpts — cite which source/guideline supports each claim.
+- Ground your explanation in the retrieved guideline excerpts. In guideline_citations, cite each excerpt you rely on by its exact "chunk_id" (or its "source" if it has no chunk_id). Do not cite anything that is not in the excerpts above.
+- A risk_band of "indeterminate" means missing inputs could change the band: say so, and use possible_score_range rather than guessing a score.
 - If data is insufficient for a confident assessment, say so directly. Do not infer or fabricate values.
 - Set requires_clinician_review to true unless you are highly confident and the risk band is low.
 

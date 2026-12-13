@@ -16,12 +16,11 @@ from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from rag.pdf_parser import extract_text_from_pdf
 from rag.retriever import RetrievedChunk
-from utils.config import CHROMA_COLLECTION_NAME
+from utils.config import CHROMA_COLLECTION_NAME, CORS_ORIGINS
 from utils.logger import get_logger
 
-from app.api.routes_assessment import router as assessment_router
+from app.api.routes_assessment import pdf_to_text, read_pdf_upload, router as assessment_router
 
 logger = get_logger(__name__)
 
@@ -29,9 +28,10 @@ app = FastAPI(title="MedSeverity AI API")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
+    # Explicit origins from CORS_ORIGINS; the API uses no cookies, so credentials stay off.
+    allow_origins=CORS_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
 
@@ -39,21 +39,26 @@ app.include_router(assessment_router)
 
 _pipeline_instance = None
 _analyzer_instance = None
+_singleton_lock = threading.Lock()
 
 
 def get_pipeline():
     global _pipeline_instance
     if _pipeline_instance is None:
-        from rag.rag_pipeline import RAGPipeline
-        _pipeline_instance = RAGPipeline()
+        with _singleton_lock:
+            if _pipeline_instance is None:
+                from rag.rag_pipeline import RAGPipeline
+                _pipeline_instance = RAGPipeline()
     return _pipeline_instance
 
 
 def get_analyzer():
     global _analyzer_instance
     if _analyzer_instance is None:
-        from llm.severity_analyzer import SeverityAnalyzer
-        _analyzer_instance = SeverityAnalyzer()
+        with _singleton_lock:
+            if _analyzer_instance is None:
+                from llm.severity_analyzer import SeverityAnalyzer
+                _analyzer_instance = SeverityAnalyzer()
     return _analyzer_instance
 
 
@@ -140,16 +145,8 @@ def _run_build(force: bool) -> None:
             _build_state.messages.append(message)
             _build_state.progress = min(95, _build_state.progress + 8)
 
+    # _build_state.running was already set by the request handler, under the lock.
     try:
-        with _build_lock:
-            _build_state.running = True
-            _build_state.progress = 5
-            _build_state.message = "Starting knowledge base build"
-            _build_state.error = None
-            _build_state.started_at = time.time()
-            _build_state.completed_at = None
-            _build_state.messages = [_build_state.message]
-
         count = get_pipeline().build_knowledge_base(
             progress_callback=update,
             force_rebuild=force,
@@ -199,12 +196,20 @@ def knowledge_base_build_status() -> BuildStatusResponse:
 def build_knowledge_base(
     force: bool = Query(False, description="Reset and rebuild the vector store first."),
 ) -> BuildStatusResponse:
+    # Check and claim the build in one locked step so two requests cannot both start one.
     with _build_lock:
         if _build_state.running:
             raise HTTPException(
                 status_code=409,
                 detail="Knowledge base build is already running.",
             )
+        _build_state.running = True
+        _build_state.progress = 5
+        _build_state.message = "Starting knowledge base build"
+        _build_state.error = None
+        _build_state.started_at = time.time()
+        _build_state.completed_at = None
+        _build_state.messages = [_build_state.message]
 
     thread = threading.Thread(target=_run_build, args=(force,), daemon=True)
     thread.start()
@@ -212,9 +217,10 @@ def build_knowledge_base(
 
 
 @app.post("/api/analyze", response_model=AnalyzeResponse)
-async def analyze(file: UploadFile = File(...)) -> AnalyzeResponse:
-    if file.content_type != "application/pdf" and not file.filename.lower().endswith(".pdf"):
-        raise HTTPException(status_code=400, detail="Please upload a PDF report.")
+def analyze(file: UploadFile = File(...)) -> AnalyzeResponse:
+    # Sync handler on purpose: retrieval and the LLM call block, so FastAPI runs this in
+    # its threadpool instead of on the event loop.
+    pdf_bytes = read_pdf_upload(file)
 
     status = _kb_status()
     if not status.ready:
@@ -223,24 +229,7 @@ async def analyze(file: UploadFile = File(...)) -> AnalyzeResponse:
             detail="Knowledge base is not ready. Build it before analyzing a report.",
         )
 
-    pdf_bytes = await file.read()
-    if not pdf_bytes:
-        raise HTTPException(status_code=400, detail="The uploaded PDF is empty.")
-
-    try:
-        extracted_text = extract_text_from_pdf(pdf_bytes)
-    except Exception as exc:
-        logger.exception(exc)
-        raise HTTPException(
-            status_code=422,
-            detail="Could not extract text from the PDF. Check that it is a readable lab report PDF.",
-        ) from exc
-
-    if not extracted_text.strip():
-        raise HTTPException(
-            status_code=422,
-            detail="No clinical text was found in the PDF after extraction.",
-        )
+    extracted_text = pdf_to_text(pdf_bytes)
 
     try:
         retrieved_chunks = get_pipeline().run_query(extracted_text)

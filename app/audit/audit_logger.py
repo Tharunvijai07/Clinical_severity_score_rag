@@ -12,6 +12,10 @@ logger = get_logger(__name__)
 _DB_PATH = _PROJECT_ROOT / "assessments_audit.db"
 
 
+class AuditLogError(Exception):
+    """Raised when an assessment's audit snapshot cannot be persisted."""
+
+
 def _init_db() -> None:
     """Initialize SQLite table for storing audit trail snapshots."""
     conn = sqlite3.connect(str(_DB_PATH))
@@ -48,31 +52,37 @@ def log_assessment_audit(
 ) -> None:
     """
     Persist audit trail snapshot for a clinical assessment execution.
+
+    Raises AuditLogError if the snapshot cannot be written: an assessment that cannot
+    be audited must not be returned as if it had been.
     """
     try:
-        conn = sqlite3.connect(str(_DB_PATH))
-        cursor = conn.cursor()
-        cursor.execute(
-            """
-            INSERT INTO audit_assessments (
-                assessment_id, created_at, extracted_record_snapshot,
-                rule_versions, rule_results, retrieved_chunk_ids,
-                raw_llm_output, validated_output
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                assessment_id,
-                datetime.now(timezone.utc).isoformat(),
-                json.dumps(extracted_record),
-                json.dumps(rule_versions),
-                json.dumps(rule_results),
-                json.dumps(retrieved_chunk_ids),
-                raw_llm_output,
-                json.dumps(validated_output),
-            ),
+        row = (
+            assessment_id,
+            datetime.now(timezone.utc).isoformat(),
+            json.dumps(extracted_record, default=str),
+            json.dumps(rule_versions),
+            json.dumps(rule_results, default=str),
+            json.dumps(retrieved_chunk_ids),
+            raw_llm_output,
+            json.dumps(validated_output, default=str),
         )
-        conn.commit()
-        conn.close()
-        logger.info(f"Audit log saved for assessment ID: {assessment_id}")
+        conn = sqlite3.connect(str(_DB_PATH))
+        try:
+            with conn:
+                conn.execute(
+                    """
+                    INSERT INTO audit_assessments (
+                        assessment_id, created_at, extracted_record_snapshot,
+                        rule_versions, rule_results, retrieved_chunk_ids,
+                        raw_llm_output, validated_output
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    row,
+                )
+        finally:
+            conn.close()
     except Exception as exc:
-        logger.error(f"Failed to write audit log: {exc}")
+        logger.error(f"Failed to write audit log for {assessment_id}: {exc}")
+        raise AuditLogError(f"Audit log could not be saved for assessment {assessment_id}") from exc
+    logger.info(f"Audit log saved for assessment ID: {assessment_id}")

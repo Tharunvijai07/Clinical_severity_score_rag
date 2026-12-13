@@ -22,7 +22,8 @@ def retrieve_relevant_guidance(query: str, top_k: int = 5) -> list[dict[str, Any
     Returns
     -------
     list[dict]
-        List of dicts formatted as {"text": str, "metadata": dict, "similarity": float, "source": str}
+        List of dicts formatted as
+        {"chunk_id": str, "text": str, "metadata": dict, "similarity": float, "source": str}
     """
     retriever = _get_retriever()
     chunks = retriever.retrieve(query=query, top_k=top_k)
@@ -30,6 +31,7 @@ def retrieve_relevant_guidance(query: str, top_k: int = 5) -> list[dict[str, Any
     results = []
     for chunk in chunks:
         results.append({
+            "chunk_id": chunk.chunk_id,
             "text": chunk.text,
             "metadata": {"source": chunk.source},
             "similarity": chunk.similarity,

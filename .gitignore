@@ -1,1 +1,21 @@
+# Secrets
 .env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Frontend
+frontend/node_modules/
+*.tsbuildinfo
+
+# Runtime data (regenerated on each run; may contain patient data)
+assessments_audit.db
+uploads/
+
+# OS / editor
+.DS_Store
+Thumbs.db

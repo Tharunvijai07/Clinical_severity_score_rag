@@ -38,6 +38,15 @@ def test_analyzer_irrelevant_doc_response():
         "summary": "Irrelevant document uploaded. No clinical or medical content was detected in the file."
     }'''
 
+    analyzer = SeverityAnalyzer(openrouter_client=mock_client)
+    result = analyzer.analyze("Brite Sparks 2026 - Hackathon Guidelines. Email your selected use case.")
+
+    assert mock_client.generate.called
+    assert result.severity_score == 0
+    assert result.severity_level == "Low"
+    assert "irrelevant" in result.summary.lower()
+    assert result.missing_data == []
+
 def test_analyzer_valid_medical_doc_never_irrelevant():
     medical_text = (
         "Patient 65 yo male presenting with acute shortness of breath and fever. "

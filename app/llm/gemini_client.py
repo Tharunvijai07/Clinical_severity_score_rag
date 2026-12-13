@@ -1,10 +1,12 @@
 # app/llm/gemini_client.py
 import os
+import threading
 from utils.logger import get_logger
+import utils.config  # noqa: F401  (loads .env before GEMINI_API_KEY is read)
 
 logger = get_logger(__name__)
 
-# Check if native google.generativeai is available & GEMINI_API_KEY set
+# Use the native google.generativeai client when GEMINI_API_KEY is set and the package is installed.
 _USE_NATIVE_GEMINI = False
 try:
     if os.getenv("GEMINI_API_KEY"):
@@ -15,9 +17,19 @@ try:
 except Exception as e:
     logger.debug(f"Native google.generativeai not active: {e}")
 
-if not _USE_NATIVE_GEMINI:
-    from llm.gemini_client import OpenRouterClient
-    _openrouter_client = OpenRouterClient()
+_openrouter_client = None
+_openrouter_lock = threading.Lock()
+
+
+def _get_openrouter_client():
+    """Create the OpenRouter client on first use: it is the primary client, or the fallback when Gemini fails."""
+    global _openrouter_client
+    if _openrouter_client is None:
+        with _openrouter_lock:
+            if _openrouter_client is None:
+                from llm.gemini_client import OpenRouterClient
+                _openrouter_client = OpenRouterClient()
+    return _openrouter_client
 
 
 def generate_reasoning(prompt: str) -> str:
@@ -36,7 +48,7 @@ def generate_reasoning(prompt: str) -> str:
         except Exception as exc:
             logger.warning(f"Native Gemini call failed: {exc}. Falling back to OpenRouter client.")
 
-    return _openrouter_client.generate(
+    return _get_openrouter_client().generate(
         prompt=prompt,
         system_instruction="You are a clinical AI assistant providing structured risk reasoning in JSON format."
     )
