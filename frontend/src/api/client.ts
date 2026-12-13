@@ -1,4 +1,4 @@
-import type { AnalyzeResponse, BuildStatus, KnowledgeBaseStatus } from "../types";
+import type { AssessmentResponse, BuildStatus, KnowledgeBaseStatus } from "../types";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "";
 
@@ -37,13 +37,27 @@ export function buildKnowledgeBase(force: boolean): Promise<BuildStatus> {
   });
 }
 
-export function analyzeReport(file: File): Promise<AnalyzeResponse> {
+/**
+ * Upload a PDF report to the rules-engine pipeline.
+ * The backend extracts the text, runs NEWS2 / qSOFA / CURB-65 / Child-Pugh,
+ * retrieves guideline chunks, and asks the LLM to explain the rule results.
+ */
+export function assessReport(file: File): Promise<AssessmentResponse> {
   const body = new FormData();
   body.append("file", file);
 
-  return request<AnalyzeResponse>("/api/analyze", {
+  return request<AssessmentResponse>("/api/assessment/upload", {
     method: "POST",
     body,
+  });
+}
+
+/** Run the same pipeline on raw clinical text instead of a PDF. */
+export function assessText(patientText: string, documentId = "doc_custom"): Promise<AssessmentResponse> {
+  return request<AssessmentResponse>("/api/assessment/text", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ patient_text: patientText, document_id: documentId }),
   });
 }
 

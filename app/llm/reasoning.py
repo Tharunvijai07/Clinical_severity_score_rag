@@ -1,5 +1,6 @@
 # app/llm/reasoning.py
 import json
+from typing import Any, Optional
 from app.llm.gemini_client import generate_reasoning
 from app.llm.prompts import REASONING_PROMPT, RETRY_PROMPT_PREFIX
 from app.llm.schema import ReasoningOutput, LLMOutputError, validate_and_parse
@@ -11,24 +12,35 @@ from utils.logger import get_logger
 logger = get_logger(__name__)
 
 
-def build_reasoning(
+def build_retrieval_query(
     rule_results: list[RuleResult],
     extracted_record: ExtractedRecord,
-) -> ReasoningOutput:
-    """
-    Orchestrate guideline retrieval, LLM reasoning generation, and schema validation with retry logic.
-    """
-    # Build retrieval query from rule outputs & key symptoms/diagnoses
+) -> str:
+    """Build the guideline retrieval query from rule outputs and key symptoms/diagnoses."""
     query_parts = [f"{r.rule_name} {r.risk_band} risk" for r in rule_results if r.applicable]
     if extracted_record.diagnoses:
         query_parts.extend(extracted_record.diagnoses[:3])
     if extracted_record.symptoms:
         query_parts.extend(extracted_record.symptoms[:3])
     
-    query = " ".join(query_parts) if query_parts else "clinical severity risk assessment guidelines"
-    
-    logger.info(f"Building RAG reasoning with query: '{query}'")
-    chunks = retrieve_relevant_guidance(query, top_k=5)
+    return " ".join(query_parts) if query_parts else "clinical severity risk assessment guidelines"
+
+
+def build_reasoning(
+    rule_results: list[RuleResult],
+    extracted_record: ExtractedRecord,
+    chunks: Optional[list[dict[str, Any]]] = None,
+) -> ReasoningOutput:
+    """
+    Orchestrate guideline retrieval, LLM reasoning generation, and schema validation with retry logic.
+
+    Pass ``chunks`` when the caller has already retrieved guidance (so it can
+    return the same chunks to the client). Otherwise they are retrieved here.
+    """
+    if chunks is None:
+        query = build_retrieval_query(rule_results, extracted_record)
+        logger.info(f"Building RAG reasoning with query: '{query}'")
+        chunks = retrieve_relevant_guidance(query, top_k=5)
 
     rule_results_json = json.dumps([r.model_dump() for r in rule_results], indent=2)
     retrieved_chunks_json = json.dumps(chunks, indent=2)

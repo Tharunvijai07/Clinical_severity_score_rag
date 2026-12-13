@@ -2,7 +2,7 @@ import { useState, useCallback } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 
-import { analyzeReport, getKnowledgeBaseStatus } from "./api/client";
+import { assessReport, getKnowledgeBaseStatus } from "./api/client";
 import Header from "./components/Header";
 import Sidebar from "./components/Sidebar";
 import StepIndicator from "./components/StepIndicator";
@@ -10,18 +10,18 @@ import UploadZone from "./components/UploadZone";
 import ExtractedText from "./components/ExtractedText";
 import RetrievedChunks from "./components/RetrievedChunks";
 import SeverityDashboard from "./components/SeverityDashboard";
-import type { AnalyzeResponse } from "./types";
+import type { AssessmentResponse } from "./types";
 
 const STEPS = [
   { label: "Upload", description: "PDF lab report" },
   { label: "Extract", description: "Clinical text" },
   { label: "Retrieve", description: "Medical guidelines" },
-  { label: "Assess", description: "Severity result" },
+  { label: "Score", description: "Rules + AI explanation" },
 ];
 
 export default function App() {
   const [file, setFile] = useState<File | null>(null);
-  const [result, setResult] = useState<AnalyzeResponse | null>(null);
+  const [result, setResult] = useState<AssessmentResponse | null>(null);
 
   // KB readiness
   const { data: kbStatus } = useQuery({
@@ -34,7 +34,7 @@ export default function App() {
 
   // Analysis mutation
   const analyzeMutation = useMutation({
-    mutationFn: analyzeReport,
+    mutationFn: assessReport,
     onSuccess: (data) => {
       setResult(data);
     },
@@ -107,7 +107,7 @@ export default function App() {
                   Analyzing Clinical Report
                 </p>
                 <p className="text-xs font-medium text-slate-500">
-                  Extracting parameters → Retrieving RAG guidelines → Synthesizing severity assessment…
+                  Extracting values → Scoring with clinical rules → Retrieving guidelines → Writing AI explanation…
                 </p>
               </div>
               {/* Shimmer placeholders */}
@@ -140,12 +140,7 @@ export default function App() {
             <div className="grid grid-cols-1 2xl:grid-cols-12 gap-6 items-start">
               {/* Left Column: Severity Assessment Dashboard */}
               <div className="2xl:col-span-7 space-y-6 min-w-0">
-                <SeverityDashboard
-                  result={result.severity_result}
-                  chunks={result.retrieved_chunks}
-                  extractedText={result.extracted_text}
-                  rawResponse={result.raw_model_response}
-                />
+                <SeverityDashboard assessment={result} />
               </div>
 
               {/* Right Side Panel: Extracted Clinical Text & Retrieved Guidelines */}
